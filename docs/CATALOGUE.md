@@ -669,7 +669,17 @@ Current payment (`PayPropertyInstalment`): a company or organization pays last y
 | Rate changed from the previous period | May be paid at the year's rate (the caller's figure) | 205.6 |
 | Founded after the year began | None for that year; next year's is that year's tax in full | 205.9 |
 
-Not modelled: the 205.5 interest when the actual year does not bear out the reduction.
+The year's declaration (`ClosePropertyYear`): a company or organization declares the year's property and pays its tax by 1 April of the next year (205.2). Each item is assessed as its `OwnProperty` would be; the outcome is the balance after the current payment. Land is not part of it (205.2, 205.7).
+
+| Case | Declaration | Article |
+|---|---|---|
+| Ordinary year | The items' tax less the current payment made, due 1 April; negative when overpaid | 205.2 |
+| Company existed part of the year | Each item in proportion to the months | 205.8 |
+| An item cannot be assessed | The year is Unresolved, naming the item | 205.2 |
+| Year's tax not at least 50% (rate `205.4`) below last year's, current payment not paid in full | Interest due from 15 June to the declaration (said in the notes, not computed) | 205.5, 272 |
+| Individual or the state | Not by this declaration (205.11, 205.14) | 205.2 |
+
+Not modelled: computing the 205.5 interest, which 272.2 charges on the company's net arrears across taxes.
 
 ## Exemptions (Art. 206)
 

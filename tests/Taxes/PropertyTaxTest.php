@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use GeorgianTax\Domain\Event\ClosePropertyYear;
 use GeorgianTax\Domain\Event\Pay;
 use GeorgianTax\Domain\Event\PayPropertyInstalment;
 use GeorgianTax\Domain\Income\IncomeKind;
@@ -360,8 +361,108 @@ test('a current payments figures cannot be negative, nor reduced above last year
         ->and(fn () => new PayPropertyInstalment($this->company, 2026, Money::GEL(100), reducedTo: Money::GEL(101)))->toThrow(InvalidArgumentException::class);
 });
 
+/* ── The year's declaration (205.2, 205.5, 205.8) ── */
+
+test('a company declares the years tax on its items, less the current payment, by 1 April', function () {
+    $year = new ClosePropertyYear($this->company, 2026, [
+        new PropertyItem(K::Equipment, Money::GEL(100_000)),                      // 1,000
+        new PropertyItem(K::Building, Money::GEL(100_000), acquiredYear: 2002),   // ×2 → 2,000
+    ], currentPaid: Money::GEL(1_800));
+
+    $balance = $this->property($year);
+
+    $this->assertLevied($balance, '205.2', 1_200);
+    $this->assertSame('2027-04-01', $balance->due->format('Y-m-d'));
+    $this->assertSame('acme', $balance->taxpayer->id);
+
+    $notes = implode(' ', $balance->notes);
+    $this->assertStringContainsString('Item 1 (Equipment', $notes);
+    $this->assertStringContainsString("The year's tax on property: 3000.00 GEL (205.2)", $notes);
+    $this->assertStringContainsString('1200.00 GEL left to pay by 2027-04-01', $notes);
+});
+
+test('the 15 June payment and the balance add up to the years tax', function () {
+    $paid = $this->property(new PayPropertyInstalment($this->company, 2026, Money::GEL(2_500)));
+    $balance = $this->property(new ClosePropertyYear($this->company, 2026, [new PropertyItem(K::Equipment, Money::GEL(300_000))], currentPaid: $paid->amount));
+
+    $this->assertLevied($balance, '205.2', 500);
+    $this->assertSame(300_000, $paid->amount->plus($balance->amount)->minor);
+});
+
+test('a current payment above the years tax leaves a negative balance', function () {
+    $balance = $this->property(new ClosePropertyYear($this->company, 2026, [new PropertyItem(K::Equipment, Money::GEL(100_000))], currentPaid: Money::GEL(1_500)));
+
+    $this->assertLevied($balance, '205.2', -500);
+    $this->assertStringContainsString('500.00 GEL overpaid', implode(' ', $balance->notes));
+});
+
+test('the year closes with no current payment, for a company founded in it, in proportion to its months', function () {
+    $balance = $this->property(new ClosePropertyYear($this->company, 2026, [new PropertyItem(K::Equipment, Money::GEL(120_000))], months: 6));
+
+    $this->assertLevied($balance, '205.2', 600);
+    $this->assertStringContainsString('existed 6 of 12 months', implode(' ', $balance->notes));
+});
+
+test('exempt items count for nothing in the year', function () {
+    $balance = $this->property(new ClosePropertyYear($this->company, 2026, [
+        new PropertyItem(K::Equipment, Money::GEL(100_000)),
+        new PropertyItem(K::Equipment, Money::GEL(500_000), exemption: X::MedicalProperty),
+    ]));
+
+    $this->assertLevied($balance, '205.2', 1_000);
+    $this->assertStringContainsString('Item 2 (Equipment, 500000.00 GEL): none (206.1.წ)', implode(' ', $balance->notes));
+});
+
+test('an item the law cannot assess leaves the year unresolved', function () {
+    $outcome = $this->property(new ClosePropertyYear($this->company, 2026, [
+        new PropertyItem(K::Equipment, Money::GEL(100_000)),
+        new PropertyItem(K::Equipment),
+    ]));
+
+    $this->assertInstanceOf(Unresolved::class, $outcome);
+    $this->assertSame('202.1–3¹', $outcome->basis()->ref);
+    $this->assertStringStartsWith('Item 2 (Equipment): ', $outcome->reason);
+});
+
+test('a reduction the year does not bear out, with the payment not made in full, owes 205.5 interest', function () {
+    $items = [new PropertyItem(K::Equipment, Money::GEL(600_000))];   // 6,000 against last year's 10,000: down 40%
+    $short = $this->property(new ClosePropertyYear($this->company, 2026, $items, currentPaid: Money::GEL(2_000), lastYearTax: Money::GEL(10_000)));
+    $inFull = $this->property(new ClosePropertyYear($this->company, 2026, $items, currentPaid: Money::GEL(10_000), lastYearTax: Money::GEL(10_000)));
+    $borneOut = $this->property(new ClosePropertyYear($this->company, 2026, [new PropertyItem(K::Equipment, Money::GEL(500_000))], currentPaid: Money::GEL(0), lastYearTax: Money::GEL(10_000)));
+    $at205_6 = $this->property(new ClosePropertyYear($this->company, 2026, $items, currentPaid: Money::GEL(8_000), lastYearTax: Money::GEL(10_000), atCurrentRates: Money::GEL(8_000)));
+
+    $this->assertLevied($short, '205.2', 4_000);
+    $this->assertStringContainsString('interest is due under 272 from 2026-06-15', implode(' ', $short->notes));
+    $this->assertLevied($inFull, '205.2', -4_000);
+    $this->assertStringNotContainsString('205.5', implode(' ', $inFull->notes));
+    $this->assertStringNotContainsString('205.5', implode(' ', $borneOut->notes));
+    $this->assertStringNotContainsString('205.5', implode(' ', $at205_6->notes));
+});
+
+test('individuals and the state do not close a year by declaration', function () {
+    $items = [new PropertyItem(K::Building, Money::GEL(100_000))];
+
+    $this->assertNotTaxable($this->property(new ClosePropertyYear($this->person, 2026, $items)), '205.2');
+    $this->assertNotTaxable($this->property(new ClosePropertyYear(Party::state(), 2026, $items)), '205.2');
+});
+
+test('the close is answered by property tax alone', function () {
+    $report = $this->engine->process(new ClosePropertyYear($this->company, 2026, [new PropertyItem(K::Equipment, Money::GEL(100_000))]));
+
+    foreach (['import', 'excise', 'vat', 'income', 'profit'] as $tax) {
+        $this->assertSame(0, $report->amountOf($tax)->minor, $tax);
+    }
+
+    $this->assertSame(100_000, $report->totalTax()->minor);
+});
+
+test('land is not part of the years declaration, and no figure may be negative', function () {
+    expect(fn () => new ClosePropertyYear($this->company, 2026, [PropertyItem::land(K::Arable, 3, 'Gori')]))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new ClosePropertyYear($this->company, 2026, [], currentPaid: Money::GEL(-1)))->toThrow(InvalidArgumentException::class);
+});
+
 test('every rule and stage cites an article', function () {
-    foreach (['Rule\AgriculturalLand', 'Rule\OtherLand', 'Rule\CompanyProperty', 'Rule\IndividualProperty', 'Stage\CurrentPayment', 'Stage\IdentifyTaxpayer', 'Stage\ApplyExemptions'] as $class) {
+    foreach (['Rule\AgriculturalLand', 'Rule\OtherLand', 'Rule\CompanyProperty', 'Rule\IndividualProperty', 'Stage\CurrentPayment', 'Stage\CloseYear', 'Stage\IdentifyTaxpayer', 'Stage\ApplyExemptions'] as $class) {
         $this->assertNotEmpty((new ReflectionClass("GeorgianTax\\PropertyTax\\$class"))->getAttributes(Article::class), $class);
     }
 });

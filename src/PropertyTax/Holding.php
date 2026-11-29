@@ -48,6 +48,12 @@ final readonly class Holding
         return new self($this->event, $this->land, $this->rates, $this->thresholds, $this->caps, $this->landCaps, $holding);
     }
 
+    /** The same law, for another event: one item of a closed year (ClosePropertyYear). */
+    public function for(TaxableEvent $event): self
+    {
+        return new self($event, $this->land, $this->rates, $this->thresholds, $this->caps, $this->landCaps);
+    }
+
     /** 202.8 — the property tax rate is the one in force on 31 December of the tax year (the event's day). */
     public function propertyDay(): DateTimeImmutable
     {

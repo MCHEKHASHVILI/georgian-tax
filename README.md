@@ -187,7 +187,7 @@ src/
                   CloseYear, CloseGamblingMonth (with GamblingActivity), CloseRentalYear, ApportionInputVat,
                   CorrectApportionment (with Turnover),
                   CreditFixedAsset, CloseFixedAssetYear (with FixedAsset),
-                  PayPropertyInstalment
+                  PayPropertyInstalment, ClosePropertyYear
   Engine/
     Tax.php       a Georgian tax: country GE, lari, config('georgian-tax.pipelines')
     Deadline.php  when each way of collecting is due under Georgian law
@@ -249,7 +249,7 @@ An unregistered supplier's supplies below the threshold come back `NotTaxable` b
 | Profit | 96–97: a resident company paying out — dividend, non-market deal, non-business cost, free supply; a bank or lender closing its year (`CloseYear`, 97.12); a gambling organizer closing its month (`CloseGamblingMonth`, 97.9–9³); a non-resident company paid rent by non-agents closing its year (`CloseRentalYear`, 97.11) | 98¹.2, 98³.3, 99, 23¹ | 98.4 banks and lenders 20% of the year's profit, 98.6 gaming halls and online gambling 20% of stakes less winnings, 98.5 their foreign players' part 5%, 309.16 an online totalizator 7% of stakes, 98⁴ representation over 1%, 23.10 international 5%, 98.1 15% grossed up (a non-resident's rent year: 15% of the net, not grossed up) |
 | Excise | 182–187: producer's supply, import, export, gas for vehicles, call termination | 194.5–7; 189 credit for raw materials and for goods acquired for maturing | 188.9–18 cars, 188.1 motorcycles and table, 188.1¹ tobacco, 188¹ alcohol, 188.3 calls |
 | Import | 195–196: an import with an HS code; a temporary admission pays 3% a month of it (197.4–5) | 199 by code and by relief | 197.6 cars, 197.3 alcohol in euro, 197.1–2 lists, else 0% |
-| Property | 201, 203: an `OwnProperty` holding; a company's 15 June current payment (`PayPropertyInstalment`, 205.3) | 206, with the 206.2 leasing carve-out | 204 land, 202.1–3¹ company, 202.5 individual |
+| Property | 201, 203: an `OwnProperty` holding; a company's 15 June current payment (`PayPropertyInstalment`, 205.3); a company's year in its 1 April declaration (`ClosePropertyYear`, 205.2) | 206, with the 206.2 leasing carve-out | 204 land, 202.1–3¹ company, 202.5 individual |
 
 Excise and import tax per unit come back as `Levied` (quantity × rate per unit, plus any ad-valorem part). A producer's supply carrying the excise raw materials it was made from (`Pay::$exciseInputs`, each an `ExciseInput` with its tax invoice or customs declaration) comes back with that excise credited, at most down to zero (189.1–4); the notes show the excise before the credit. Excise goods imported or bought for maturing (`AcquireForMaturing`, with the excise paid or payable on them) come back as the credit itself, a negative `Levied` with no cap (189.5); the import or purchase is charged as usual. A car or motorcycle exported within 180 days of its release (`ReexportVehicle`, holding the release's `Import`) comes back as the refund of the excise (189.8) and, for a car, the import tax (198.3) paid on the release, negative `Levied`s dated the export day.
 
@@ -306,7 +306,8 @@ Outside the per-event model:
 - a non-resident company's rent from non-agents (97.11): `CloseRentalYear` takes the year's Georgian-source gross income and deductions, and the losses still carried (121.4), from the caller; the rent itself is no longer charged 10% under 134.1.ე when the payer is not a tax agent — a behaviour change for callers who relied on it;
 - a gambling organizer's month (97.9–9³): `CloseGamblingMonth` takes the stakes received and winnings paid, per activity and per group of players, from the caller; deeming a dividend paid from that profit first (97.9²) is the caller's (tag it with `ExemptProfit::GamblingClubOrTotalizator` where 99.1.ს reaches it);
 - excise credit on exports (189.1) and a refund instead of the 189 credit;
-- the property tax a company's current payment is based on (205.3): `PayPropertyInstalment` takes last year's tax, and the year's expected tax for a 205.4 reduction, from the caller, and does not charge 205.5's interest when the reduction proves wrong.
+- the property tax a company's current payment is based on (205.3): `PayPropertyInstalment` takes last year's tax, and the year's expected tax for a 205.4 reduction, from the caller;
+- 205.5's interest when the year does not bear out a 205.4 reduction: `ClosePropertyYear` says in its notes that it is due, from 15 June to the declaration's day, but does not compute it, as 272.2 charges interest on a company's arrears net of its overpayments across taxes.
 
 Which state enterprises the Government names under 202.2.ბ is the caller's to say (`Party::company('railway', Status::ListedStateEnterprise)`): their real estate is taxed at book value, not revalued under 202.1.ა–დ.
 
