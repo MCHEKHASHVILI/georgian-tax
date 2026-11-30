@@ -117,6 +117,8 @@ GeorgianTax::process(new OwnProperty(Party::company('acme'), new PropertyItem(Pr
 
 `CompanyBooks::costs()` (added 2026-11-22) gives a year's costs for 98⁴.2: when last year's costs exceeded its revenue, the representation limit is 1% of the costs. Your own `CompanyBooks` needs the method (return null if you don't know them), and representation above 1% of last year's revenue is now Unresolved until the costs are given. Published migrations: re-publish to get `2026_11_22_000000_add_costs_to_georgian_tax_company_years`.
 
+`YearToDate::highMountainIncome()` (added 2026-11-30) gives the year's income from activity in a high-mountain settlement, which alone 82.2.გ's 6,000 GEL now reaches and counts: a `HighMountainResident` gets it only on a `Pay` that says `inHighMountainSettlement` (and not on salary from a budget organization or a `Status::PublicMedicalInstitution`), where before it reached any income but budget salary — a behaviour change for callers who tagged the relief. Your own `YearToDate` needs the method. Published migrations: re-publish to get `2026_11_30_000000_add_high_mountain_to_georgian_tax_income_entries`.
+
 Ledger models live in `GeorgianTax\Ledger\Eloquent\Models`, reports in `Mchekhashvili\TaxLegislation\Assessments\Models` — `Assessment::ofCountry('GE')->with('outcomes')`, `AssessedOutcome::where('due_on', '<=', now())` — and money columns cast to `Money`. `Assessment::event()` gives back the original event, to re-assess after a rate change.
 
 **Events.** From tax-legislation, plus Georgia's own:
@@ -310,6 +312,8 @@ Outside the per-event model:
 - 205.5's interest when the year does not bear out a 205.4 reduction: `ClosePropertyYear` says in its notes that it is due, from 15 June to the declaration's day, but does not compute it, as 272.2 charges interest on a company's arrears net of its overpayments across taxes.
 
 Which state enterprises the Government names under 202.2.ბ is the caller's to say (`Party::company('railway', Status::ListedStateEnterprise)`): their real estate is taxed at book value, not revalued under 202.1.ა–დ.
+
+Which medical institutions the state or a municipality founded is the caller's to say (`Status::PublicMedicalInstitution`): their salaries, like a budget organization's, are outside 82.2.გ's high-mountain allowance.
 
 A side-car of heading 8711 presented on its own is the caller's to say (`new Commodity('8711 90', sideCar: true)`): no subheading gives it a code of its own, and 188.1 row 4¹ leaves it out of the motorcycles' excise.
 

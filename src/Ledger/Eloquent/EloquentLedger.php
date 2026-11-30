@@ -51,6 +51,12 @@ final readonly class EloquentLedger implements YearToDate
         return self::gel(IncomeEntry::query()->where('recipient', $taxpayer->id)->where('year', $year)->sum('taxable_base'));
     }
 
+    public function highMountainIncome(Party $taxpayer, int $year): Money
+    {
+        return self::gel(IncomeEntry::query()->where('recipient', $taxpayer->id)->where('year', $year)
+            ->where('high_mountain', true)->sum('taxable_base'));
+    }
+
     public function turnover(Party $party, string $tax, DateTimeImmutable $since): Money
     {
         return self::gel(TurnoverEntry::query()
@@ -72,7 +78,7 @@ final readonly class EloquentLedger implements YearToDate
                 IncomeEntry::query()->create([
                     'recipient' => $i['recipient'], 'payer' => $i['payer'], 'kind' => $i['kind']->name,
                     'year' => $i['year'], 'occurred_on' => $i['on'], 'income' => $i['income'],
-                    'heir' => $i['heir']?->name, 'taxable_base' => $i['taxableBase'],
+                    'heir' => $i['heir']?->name, 'taxable_base' => $i['taxableBase'], 'high_mountain' => $i['highMountain'],
                 ]);
             }
 

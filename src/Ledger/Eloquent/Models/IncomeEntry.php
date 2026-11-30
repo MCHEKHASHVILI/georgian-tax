@@ -18,6 +18,7 @@ use Mchekhashvili\Money\Laravel\MoneyCast;
  * @property string $kind     IncomeKind case name
  * @property int $year
  * @property ?string $heir    HeirOrder case name
+ * @property bool $high_mountain  Art. 82.2.გ — from activity in a high-mountain settlement
  */
 final class IncomeEntry extends Model
 {
@@ -30,6 +31,7 @@ final class IncomeEntry extends Model
             'occurred_on' => 'immutable_date',
             'income' => MoneyCast::in('GEL'),
             'taxable_base' => MoneyCast::in('GEL'),
+            'high_mountain' => 'boolean',
         ];
     }
 

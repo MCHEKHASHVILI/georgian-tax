@@ -385,6 +385,55 @@ test('82.3 picks between 82.2.ა.ვ and the other allowances by what each is w
     $this->assertStringContainsString('Art. 82.2.ა:', implode(' ', $salary->notes));
 });
 
+/* 82.2.გ — income from activity in a high-mountain settlement, for a person living there permanently. */
+
+test('a high-mountain resident is sheltered on income from activity there up to 6000 a year', function () {
+    $resident = Party::person('eka', Relief::HighMountainResident);
+    $fee = fn (int $gel) => new Pay($this->company, $resident, K::ServiceFee, Money::GEL($gel), $this->today, inHighMountainSettlement: true);
+
+    $first = $this->process($fee(4000))->for('income');
+    $second = $this->income($fee(4000));
+
+    $this->assertTrue($first->base->isZero());
+    $this->assertStringContainsString('Art. 82.2.გ', implode(' ', $first->notes));
+    $this->assertSame(200000, $second->base->minor);   // 2,000 of the 6,000 still sheltered
+});
+
+test('82.2.გ does not reach income from activity outside a high-mountain settlement', function () {
+    $resident = Party::person('eka', Relief::HighMountainResident);
+
+    $inTbilisi = $this->process($this->pay($this->company, $resident, K::Salary, 7000))->for('income');
+    $there = $this->income(new Pay($this->company, $resident, K::Salary, Money::GEL(3000), $this->today, inHighMountainSettlement: true));
+
+    $this->assertSame(140000, $inTbilisi->amount->minor);   // taxed in full
+    $this->assertTrue($there->base->isZero());               // and it used none of the 6,000
+});
+
+test('82.2.გ leaves out salary from a budget organization or a state or municipal clinic there', function () {
+    $resident = Party::person('eka', Relief::HighMountainResident);
+    $school = Party::company('school', Status::BudgetOrganization);
+    $clinic = Party::company('clinic', Status::PublicMedicalInstitution);
+    $there = fn (Party $payer, K $kind) => new Pay($payer, $resident, $kind, Money::GEL(2000), $this->today, inHighMountainSettlement: true);
+
+    $this->assertSame(40000, $this->process($there($school, K::Salary))->for('income')->amount->minor);
+    $this->assertSame(40000, $this->process($there($clinic, K::Salary))->for('income')->amount->minor);
+
+    // Other income from the clinic is activity there; the two salaries used none of the 6,000.
+    $fee = $this->income(new Pay($clinic, $resident, K::ServiceFee, Money::GEL(6000), $this->today, inHighMountainSettlement: true));
+    $this->assertTrue($fee->base->isZero());
+});
+
+test('a refund of income from activity there gives back its part of the 82.2.გ allowance', function () {
+    $resident = Party::person('eka', Relief::HighMountainResident);
+    $fee = fn (int $gel) => new Pay($this->company, $resident, K::ServiceFee, Money::GEL($gel), $this->today, inHighMountainSettlement: true);
+
+    $first = $fee(6000);
+    $this->process($first);
+    $this->process(new Refund($first, $this->today));
+
+    $this->assertTrue($this->income($fee(5000))->base->isZero());
+});
+
 test('refund reverses in proportion', function () {
     $salary = $this->pay($this->company, $this->person, K::Salary, 3000);
     $refund = $this->income(new Refund($salary, $this->today, Money::GEL(1500)));

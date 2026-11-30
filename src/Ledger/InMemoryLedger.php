@@ -15,7 +15,7 @@ use Mchekhashvili\TaxLegislation\Engine\TaxReport;
 
 final class InMemoryLedger implements YearToDate
 {
-    /** @var list<array{recipient: string, payer: ?string, kind: IncomeKind, year: int, income: Money, heir: ?HeirOrder, taxableBase: Money}> */
+    /** @var list<array{recipient: string, payer: ?string, kind: IncomeKind, year: int, income: Money, heir: ?HeirOrder, taxableBase: Money, highMountain: bool}> */
     private array $entries = [];
 
     /** @var list<array{party: string, tax: string, date: DateTimeImmutable, amount: Money}> */
@@ -52,6 +52,19 @@ final class InMemoryLedger implements YearToDate
 
         foreach ($this->entries as $e) {
             if ($e['recipient'] === $taxpayer->id && $e['year'] === $year) {
+                $total = $total->plus($e['taxableBase']);
+            }
+        }
+
+        return $total;
+    }
+
+    public function highMountainIncome(Party $taxpayer, int $year): Money
+    {
+        $total = Money::GEL(0);
+
+        foreach ($this->entries as $e) {
+            if ($e['recipient'] === $taxpayer->id && $e['year'] === $year && ($e['highMountain'] ?? false)) {
                 $total = $total->plus($e['taxableBase']);
             }
         }
@@ -106,7 +119,7 @@ final class InMemoryLedger implements YearToDate
     {
         $this->entries[] = [
             'recipient' => $recipient->id, 'payer' => $payer?->id, 'kind' => $kind,
-            'year' => $year, 'on' => new DateTimeImmutable("$year-01-01"), 'income' => $income, 'heir' => null, 'taxableBase' => Money::GEL(0),
+            'year' => $year, 'on' => new DateTimeImmutable("$year-01-01"), 'income' => $income, 'heir' => null, 'taxableBase' => Money::GEL(0), 'highMountain' => false,
         ];
     }
 

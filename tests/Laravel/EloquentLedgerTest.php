@@ -66,6 +66,22 @@ it('records income and reads year-to-date totals from the database', function ()
         ->and($row->kind)->toBe('Salary');
 });
 
+it('keeps which income came from activity in a high-mountain settlement, for 82.2.გ', function () {
+    $acme = Party::company('acme');
+    $nino = Party::person('nino', \GeorgianTax\Domain\Party\Relief::HighMountainResident);
+
+    GeorgianTax::process(new Pay($acme, $nino, IncomeKind::Salary, Money::GEL(3000), $this->today));
+    $there = GeorgianTax::process(new Pay($acme, $nino, IncomeKind::ServiceFee, Money::GEL(4000), $this->today, inHighMountainSettlement: true));
+    $again = GeorgianTax::process(new Pay($acme, $nino, IncomeKind::ServiceFee, Money::GEL(4000), $this->today, inHighMountainSettlement: true));
+
+    $ledger = GeorgianTax::ledger();
+
+    expect((string) $ledger->highMountainIncome($nino, 2026))->toBe('8000.00 GEL')
+        ->and((string) $ledger->taxableIncome($nino, 2026))->toBe('11000.00 GEL')
+        ->and($there->for('income')->base->isZero())->toBeTrue()
+        ->and((string) $again->for('income')->base)->toBe('2000.00 GEL');   // 2,000 of the 6,000 left
+});
+
 it('carries the VAT threshold across events through the database', function () {
     $shop = Party::company('shop');
     $buyer = Party::company('buyer', Status::VatPayer);

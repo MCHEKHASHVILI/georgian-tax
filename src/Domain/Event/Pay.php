@@ -14,6 +14,7 @@ use GeorgianTax\Domain\Income\Place;
 use GeorgianTax\Domain\Income\SupplyCategory;
 use Mchekhashvili\Money\Money;
 use GeorgianTax\Domain\Party\Party;
+use GeorgianTax\Domain\Party\Status;
 
 /**
  * One party pays another for something: salary, a service, rent, interest, a dividend, a pension...
@@ -58,10 +59,20 @@ final readonly class Pay implements TaxableEvent
         public ?ExemptProfit $fromExemptProfit = null,
         /** Excise 189 — excise raw materials the producer used for $commodity, and the excise paid on them. @var list<ExciseInput> */
         public array $exciseInputs = [],
-        /** Art. 82.2.ა.ვ — the salary is paid for work in a high-mountain settlement. */
+        /** Art. 82.2.ა.ვ, 82.2.გ — the income is for work or activity in a high-mountain settlement. */
         public bool $inHighMountainSettlement = false,
     ) {
         $this->place = $place ?? Place::georgia();
+    }
+
+    /**
+     * Art. 82.2.გ — income from activity in a high-mountain settlement, the kind its 6,000 GEL reaches:
+     * not salary from a budget organization or from a medical institution the state or a municipality founded.
+     */
+    public function highMountainActivity(): bool
+    {
+        return $this->inHighMountainSettlement && !($this->for === IncomeKind::Salary
+            && $this->payer->is(Status::BudgetOrganization, Status::PublicMedicalInstitution));
     }
 
     public function recipient(): Party { return $this->payee; }

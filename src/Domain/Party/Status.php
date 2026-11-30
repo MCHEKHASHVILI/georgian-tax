@@ -24,6 +24,7 @@ enum Status
     case DiplomaticMission;             // Art. 82.1.ა
     case AdministrativeBody;            // Art. 82.1.ჭ
     case BudgetOrganization;            // Art. 31
+    case PublicMedicalInstitution;      // Art. 82.2.გ — a medical institution the state or a municipality founded
     case StateFoundedNonProfit;         // Art. 82.1.ბ¹
     case CharityOrganization;           // Art. 32
     case Broker;                        // Art. 154.1.ლ

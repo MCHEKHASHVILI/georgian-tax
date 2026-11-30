@@ -28,6 +28,10 @@ use Mchekhashvili\TaxLegislation\Law\Article;
  * or two the tax on it, up to its own 3,000, is halved (the rate 82.2.ა.ვ) — the base is cut by that
  * share, which on the flat 20% of salary is the same. For 82.3 the halved relief is worth half its
  * allowance.
+ *
+ * 82.2.გ reaches only income from activity in a high-mountain settlement (Pay::highMountainActivity():
+ * the Pay says inHighMountainSettlement, and it is not salary from a budget organization or a state
+ * or municipal medical institution), and counts only that income towards its 6,000 GEL.
  */
 #[Article('82.2', 'Annual personal allowance')]
 final class ApplyAnnualAllowance implements Stage
@@ -46,9 +50,11 @@ final class ApplyAnnualAllowance implements Stage
             return $outcome;
         }
 
-        $used = $relief->onlyBudgetSalaryInHighMountains()
-            ? $a->ledger->receivedFrom($a->taxpayer(), $a->payer(), $a->year(), IncomeKind::Salary)
-            : $a->ledger->taxableIncome($a->taxpayer(), $a->year());
+        $used = match (true) {
+            $relief->onlyBudgetSalaryInHighMountains() => $a->ledger->receivedFrom($a->taxpayer(), $a->payer(), $a->year(), IncomeKind::Salary),
+            $relief === Relief::HighMountainResident => $a->ledger->highMountainIncome($a->taxpayer(), $a->year()),
+            default => $a->ledger->taxableIncome($a->taxpayer(), $a->year()),
+        };
         $remaining = $allowance->minus($used)->clampedToZero();
 
         if ($remaining->isZero()) {
@@ -84,8 +90,8 @@ final class ApplyAnnualAllowance implements Stage
         $best = null;
 
         foreach ($a->taxpayer()->reliefs as $relief) {
-            if ($relief === Relief::HighMountainResident && $a->is(IncomeKind::Salary) && $a->payerIs(Status::BudgetOrganization)) {
-                continue; // 82.2.გ excludes budget-organization and state clinic salaries
+            if ($relief === Relief::HighMountainResident && !($a->payment()?->highMountainActivity() ?? false)) {
+                continue; // 82.2.გ reaches only activity there, and not budget-organization or state clinic salaries
             }
 
             if ($relief->onlyBudgetSalaryInHighMountains() && !($a->is(IncomeKind::Salary)

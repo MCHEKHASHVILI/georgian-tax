@@ -35,6 +35,12 @@ interface YearToDate extends Ledger
     /** Income-tax base already assessed this year — for the Art. 82.2 allowances. */
     public function taxableIncome(Party $taxpayer, int $year): Money;
 
+    /**
+     * Income-tax base already assessed this year from activity in a high-mountain settlement
+     * (Pay::highMountainActivity()) — for the 82.2.გ allowance, which reaches only that income.
+     */
+    public function highMountainIncome(Party $taxpayer, int $year): Money;
+
     /** Turnover a tax counted for this party since a date — e.g. VAT's rolling 12 months (165.1). */
     public function turnover(Party $party, string $tax, DateTimeImmutable $since): Money;
 

@@ -15,7 +15,7 @@ enum Relief
     case DisabledSinceChildhood;
     case SevereDisability;
     case InjuredPeacekeeper;
-    case HighMountainResident;    // not on budget-org or state clinic salary
+    case HighMountainResident;    // 82.2.გ — on activity in a high-mountain settlement, not budget-org or state clinic salary
     /** 82.2.ა.ვ — lives permanently in a high-mountain settlement, three or more children under 18 in their keep. */
     case HighMountainParentOfThree;
     /** 82.2.ა.ვ — lives permanently in a high-mountain settlement, one or two children under 18 in their keep. */

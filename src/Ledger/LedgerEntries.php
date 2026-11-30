@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use GeorgianTax\Domain\Event\Expense;
 use GeorgianTax\Domain\Event\Gift;
 use GeorgianTax\Domain\Event\Inherit;
+use GeorgianTax\Domain\Event\Pay;
+use GeorgianTax\Domain\Event\Refund;
 use GeorgianTax\Domain\Event\TaxableEvent;
 use GeorgianTax\Domain\Income\HeirOrder;
 use GeorgianTax\Domain\Income\IncomeKind;
@@ -24,7 +26,7 @@ use Mchekhashvili\Money\Money;
 final readonly class LedgerEntries
 {
     /**
-     * @param array{recipient: string, payer: ?string, kind: IncomeKind, year: int, on: DateTimeImmutable, income: Money, heir: ?HeirOrder, taxableBase: Money}|null $income
+     * @param array{recipient: string, payer: ?string, kind: IncomeKind, year: int, on: DateTimeImmutable, income: Money, heir: ?HeirOrder, taxableBase: Money, highMountain: bool}|null $income
      * @param list<array{party: string, tax: string, on: DateTimeImmutable, amount: Money}> $turnover
      * @param array{company: string, year: int, category: string, amount: Money}|null $spending
      */
@@ -47,6 +49,7 @@ final readonly class LedgerEntries
         }
 
         $taxedAsIncome = $report->for('income') instanceof Taxable;
+        $payment = $event instanceof Refund ? $event->original : $event;
         $income = $event->income()->isZero() ? null : [
             'recipient' => $event->recipient()->id,
             'payer' => $event->payer()?->id,
@@ -56,6 +59,7 @@ final readonly class LedgerEntries
             'income' => $event->income(),
             'heir' => $event instanceof Gift || $event instanceof Inherit ? $event->relation : null,
             'taxableBase' => $taxedAsIncome ? $event->income() : Money::GEL(0),   // before allowances
+            'highMountain' => $payment instanceof Pay && $payment->highMountainActivity(),   // 82.2.გ
         ];
 
         $spending = match (true) {
