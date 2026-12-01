@@ -7,6 +7,8 @@ namespace GeorgianTax\Excise\Stage;
 use Closure;
 use GeorgianTax\Domain\Event\Import;
 use GeorgianTax\Domain\Event\Pay;
+use GeorgianTax\Domain\Goods\Commodity;
+use GeorgianTax\Domain\Goods\ImportRelief;
 use GeorgianTax\Domain\Income\SupplyCategory;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Outcome;
 use GeorgianTax\Excise\Duty;
@@ -18,8 +20,10 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
  * budget, treaty exemptions. Exempt without credit (194.5): the import reliefs — passenger and
  * postal allowances, fuel in the tank, diplomats and others — and electric left-hand-drive cars
  * and electric motorcycles (194.5.ლ). The 194.5 reliefs have no value limit: the passenger and
- * postal allowances (ბ–ბ²) are quantities, for the caller to check. 194.5.თ covers only a
- * passenger car imported under 199.დ.დ (a returning diplomat's) or დ.ე (relocation).
+ * postal allowances (ბ–ბ²) are quantities, for the caller to check, of the tobacco products and
+ * alcohol they list only (ImportRelief::coversTobaccoOrAlcohol()) — not a parcel's or a passenger's
+ * other excise goods. 194.5.თ covers only a passenger car imported under 199.დ.დ (a returning
+ * diplomat's) or დ.ე (relocation).
  */
 final class ApplyExemptions implements Stage
 {
@@ -50,10 +54,19 @@ final class ApplyExemptions implements Stage
         }
 
         if ($event instanceof Import && ($relief = $event->relief) !== null && ($article = $relief->exciseArticle()) !== null
-            && ($article !== '194.5.თ' || $c->isPassengerCar())) {
+            && self::covers($relief, $c)) {
             return $d->exempt(new Citation($article), "Import relief: {$relief->name}.");
         }
 
         return $next($d);
+    }
+
+    private static function covers(ImportRelief $relief, Commodity $c): bool
+    {
+        return match ($relief) {
+            ImportRelief::TravellerAllowance, ImportRelief::PostalSmall => $relief->coversTobaccoOrAlcohol($c), // 194.5.ბ–ბ²
+            ImportRelief::ReturningDiplomat, ImportRelief::Relocation => $c->isPassengerCar(),                   // 194.5.თ
+            default => true,
+        };
     }
 }

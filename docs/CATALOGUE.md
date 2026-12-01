@@ -549,8 +549,8 @@ Car age is the year of the operation (or customs declaration) minus the year mad
 | Duty-free supply | Exempt with credit | 194.6.ბ |
 | Property seized for the budget | Exempt with credit | 194.6.გ |
 | Under an international treaty | Exempt with credit | 194.7 |
-| Passenger allowance of tobacco and alcohol | Exempt | 194.5.ბ–ბ² |
-| Postal tobacco and up to 4 litres of alcohol, whatever the value | Exempt | 194.5.ბ¹ |
+| Passenger allowance of the tobacco products (2402, 2403, 2404 11, 2404 12, 2404 19 9) and alcohol (2203–2206, 2208, undenatured ethyl alcohol 2207 10) it lists; other excise goods pay | Exempt | 194.5.ბ–ბ² |
+| Postal tobacco and up to 4 litres of alcoholic drink (not 2207), whatever the value; other excise goods pay | Exempt | 194.5.ბ¹ |
 | Fuel in a vehicle's standard tank | Exempt | 194.5.გ |
 | Aviation and ship supplies | Exempt | 194.5.ე |
 | Oil and gas operations | Exempt | 194.5.ვ |
@@ -607,7 +607,7 @@ The lists live in `resources/law/import.php`; the 3% is the rate `197.4` in `res
 | Funded by grants or concessional credit with ≥ 25% grant element | 199.გ |
 | Traveller's food (chapters 02, 04, 06–12, 15–21; 0302–0307, 2201–2202) up to 500 GEL and 30 kg, once a day | 199.დ.ა |
 | Personal goods (chapters 28–97) up to 500 GEL and 30 kg, once in 30 days | 199.დ.ბ |
-| Passenger allowance of tobacco and alcohol | 199.დ.გ–დ.გ¹ |
+| Passenger allowance, in baggage, with no value limit: the tobacco products of 199.დ.ვ's list and alcoholic drinks (2203–2206, 2208), and undenatured ethyl alcohol of 80% and over (2207 10); other goods pay | 199.დ.გ–დ.გ¹ |
 | Returning resident after 6+ months abroad, chapters 28–97 except 87, up to 15,000 GEL | 199.დ.დ |
 | Diplomat back from rotation: per family one vehicle, fridge, computer and TV, in addition | 199.დ.დ |
 | Moving to Georgia permanently | 199.დ.ე |

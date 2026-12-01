@@ -25,7 +25,8 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
  *
  * 199.დ.ვ relieves a parcel's goods of chapters 28–97 up to 300 GEL, "and also" the tobacco
  * products it lists and "4 litres of all kinds of alcoholic drink" — a clause with no value
- * limit, so those pass whatever their customs value (postalTobaccoOrAlcohol()).
+ * limit, so those pass whatever their customs value. 199.დ.გ–დ.გ¹ relieve a passenger's tobacco
+ * products and alcohol only, and only those they list (ImportRelief::coversTobaccoOrAlcohol()).
  */
 #[Article('199', 'Import tax exemptions')]
 final class ApplyExemptions implements Stage
@@ -53,7 +54,7 @@ final class ApplyExemptions implements Stage
         $key = $relief->thresholdKey();
         $until = $relief->validUntil();
 
-        if ($relief === R::PostalSmall && self::postalTobaccoOrAlcohol($goods)) {
+        if ($relief === R::PostalSmall && $relief->coversTobaccoOrAlcohol($goods)) {
             return $c->exempt(
                 new Citation($article),
                 'Import relief: PostalSmall — tobacco or alcohol by post, with no value limit; the quantities (200 cigarettes, 4 litres…) are for the caller.',
@@ -67,26 +68,7 @@ final class ApplyExemptions implements Stage
         return $applies ? $c->exempt(new Citation($article), "Import relief: {$relief->name}.") : $next($c);
     }
 
-    /**
-     * 199.დ.ვ's second clause, with no value limit: cigarettes, cigars and cigarillos (2402),
-     * other tobacco products but raw tobacco (2403; 2401 is raw tobacco), 2404 11 000 00 and its
-     * capsules, 2404 12 000 00 and 2404 19 900 00, and alcoholic drinks of every kind — beer,
-     * wine, vermouth, other fermented drinks and spirits (2203–2206, 2208). Undenatured ethyl
-     * alcohol (2207) is not a drink: 199.დ.გ¹ names it beside the drinks. The rest of 2404 is not
-     * in the list.
-     */
-    private static function postalTobaccoOrAlcohol(Commodity $goods): bool
-    {
-        foreach (['2402', '2403', '240411', '240412', '24041990', '2203', '2204', '2205', '2206', '2208'] as $prefix) {
-            if ($goods->startsWith($prefix)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** Which HS chapters each traveller and postal relief covers (199.დ). */
+    /** Which HS chapters or goods each traveller and postal relief covers (199.დ). */
     private static function coversChapter(R $relief, Commodity $goods): bool
     {
         $chapter = (int) substr($goods->digits(), 0, 2);
@@ -97,6 +79,7 @@ final class ApplyExemptions implements Stage
                 || ($heading >= 302 && $heading <= 307) || ($heading >= 2201 && $heading <= 2202),
             R::PersonalGoods, R::PostalSmall, R::AirTravellerGoods => $chapter >= 28 && $chapter <= 97,
             R::ReturningResident => $chapter >= 28 && $chapter <= 97 && $chapter !== 87,
+            R::TravellerAllowance => $relief->coversTobaccoOrAlcohol($goods),
             default => true,
         };
     }

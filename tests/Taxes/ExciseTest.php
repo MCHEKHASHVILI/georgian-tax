@@ -105,6 +105,24 @@ test('postal relief has no value limit for excise', function () {
     $this->assertExempt($this->excise($bottle), '194.5.ბ¹');
 });
 
+test('passenger allowance relieves the tobacco and alcohol it lists', function () {
+    // 194.5.ბ: cigarettes, cigars, 2404 11/12/19 9…; ბ²: alcoholic drinks, undenatured ethyl alcohol of 80% and over
+    $this->assertExempt($this->excise($this->import(new Commodity('2402 20 900 00', 200), relief: ImportRelief::TravellerAllowance)), '194.5.ბ–ბ²');
+    $this->assertExempt($this->excise($this->import(new Commodity('2208 30', 1, alcoholPercent: 40), relief: ImportRelief::TravellerAllowance)), '194.5.ბ–ბ²');
+    $this->assertExempt($this->excise($this->import(new Commodity('2207 10', 1, alcoholPercent: 96), relief: ImportRelief::TravellerAllowance)), '194.5.ბ–ბ²');
+});
+
+test('passenger and postal allowances do not reach other excise goods', function () {
+    // 194.5.ბ–ბ² list tobacco and alcohol only: a car or fuel tagged with them pays
+    $car = new Commodity('8703 23', 1, engineCc: 2000, yearMade: 2019);
+
+    $this->assertInstanceOf(Levied::class, $this->excise($this->import($car, relief: ImportRelief::TravellerAllowance)));
+    $this->assertInstanceOf(Levied::class, $this->excise($this->import($car, relief: ImportRelief::PostalSmall)));
+    $this->assertLevied($this->excise($this->import(new Commodity('2710 19 43', 10), relief: ImportRelief::TravellerAllowance)), '188.1', 4000);
+    // ბ¹'s "4 litres of alcoholic drink" is not undenatured ethyl alcohol, which ბ² names beside the drinks
+    $this->assertInstanceOf(Levied::class, $this->excise($this->import(new Commodity('2207 10', 1, alcoholPercent: 96), relief: ImportRelief::PostalSmall)));
+});
+
 test('relocation relieves a passenger car only', function () {
     $car = new Commodity('8703 23', 1, engineCc: 2000, yearMade: 2019);
     $whisky = new Commodity('2208 30', 1, alcoholPercent: 40);

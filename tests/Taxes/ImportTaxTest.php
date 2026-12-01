@@ -160,6 +160,22 @@ test('tobacco and alcohol relief is the postal one only', function () {
     $this->assertInstanceOf(Levied::class, $this->tax($this->import(new Commodity('2208 30', 4, alcoholPercent: 40), 400, ImportRelief::PersonalGoods, eur: 3.0)));
 });
 
+test('passenger allowance relieves the tobacco and alcohol it lists', function () {
+    // 199.დ.გ: cigarettes, cigars, other tobacco products but raw tobacco, 2404 11/12/19 9; დ.გ¹: alcoholic drinks
+    // and undenatured ethyl alcohol of 80% and over — no value limit, the quantities are the caller's
+    $this->assertExempt($this->tax($this->import(new Commodity('2402 20 900 00', 200), 1000, ImportRelief::TravellerAllowance)), '199.დ.გ–დ.გ¹');
+    $this->assertExempt($this->tax($this->import(new Commodity('2404 12 000 00'), 100, ImportRelief::TravellerAllowance)), '199.დ.გ–დ.გ¹');
+    $this->assertExempt($this->tax($this->import(new Commodity('2204 21', 4, alcoholPercent: 13), 200, ImportRelief::TravellerAllowance)), '199.დ.გ–დ.გ¹');
+    $this->assertExempt($this->tax($this->import(new Commodity('2207 10', 1, alcoholPercent: 96), 50, ImportRelief::TravellerAllowance)), '199.დ.გ–დ.გ¹');
+});
+
+test('passenger allowance does not reach other goods', function () {
+    // A laptop is no tobacco product or drink; raw tobacco is excepted; 2404 91–99 are not listed
+    $this->assertTaxed($this->tax($this->import(new Commodity('3926 10 000 00'), 400, ImportRelief::TravellerAllowance)), '197.2', 20);
+    $this->assertTaxed($this->tax($this->import(new Commodity('2401 10'), 250, ImportRelief::TravellerAllowance)), '197.1', 30);
+    $this->assertTaxed($this->tax($this->import(new Commodity('2404 91'), 100, ImportRelief::TravellerAllowance)), '197.1', 12);
+});
+
 test('traveller food relief covers food chapters only', function () {
     $this->assertExempt($this->tax($this->import(new Commodity('0201 30'), 400, ImportRelief::TravellerFood)), '199.დ.ა');
     $this->assertTaxed($this->tax($this->import(new Commodity('3926 10 000 00'), 400, ImportRelief::TravellerFood)), '197.2', 20);

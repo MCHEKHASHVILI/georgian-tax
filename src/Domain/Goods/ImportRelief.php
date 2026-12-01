@@ -9,7 +9,8 @@ namespace GeorgianTax\Domain\Goods;
  * carry one relief; each tax looks up its own article. The import tax value limits are thresholds
  * of the law (thresholdKey()); the once-a-day / once-a-month frequency limits, and the quantities
  * of the tobacco and alcohol allowances, are for the caller to check. The excise reliefs have no
- * value limit: 194.5.ბ–ბ² set quantities only.
+ * value limit: 194.5.ბ–ბ² set quantities only. The passenger allowance, and the postal one's
+ * uncapped clause, reach only the tobacco products and drinks they list (coversTobaccoOrAlcohol()).
  */
 enum ImportRelief
 {
@@ -105,6 +106,38 @@ enum ImportRelief
             default => null,
         };
     }
+
+    /**
+     * Whether the goods are among the tobacco products and alcoholic drinks a passenger (199.დ.გ–დ.გ¹,
+     * 194.5.ბ, ბ²) or a parcel (199.დ.ვ's second clause, 194.5.ბ¹) brings in under these reliefs;
+     * false for every other relief. The tobacco lists are the same in all four: cigarettes, cigars
+     * and cigarillos (2402), other tobacco products but raw tobacco (2403; 2401 is raw tobacco),
+     * 2404 11 000 00 and its capsules, 2404 12 000 00 and 2404 19 900 00 — the rest of 2404 is not
+     * listed. The drinks: alcoholic drinks of every kind — beer, wine, vermouth, other fermented
+     * drinks and spirits (2203–2206, 2208). The passenger's lists (199.დ.გ¹, 194.5.ბ²) also name
+     * undenatured ethyl alcohol of 80% and over (2207 10), which is not a drink, so a parcel's
+     * "4 litres of alcoholic drink" leaves it out. The quantities are the caller's to check.
+     */
+    public function coversTobaccoOrAlcohol(Commodity $goods): bool
+    {
+        $listed = match ($this) {
+            self::TravellerAllowance => [...self::TOBACCO, ...self::DRINKS, '220710'],
+            self::PostalSmall => [...self::TOBACCO, ...self::DRINKS],
+            default => [],
+        };
+
+        foreach ($listed as $prefix) {
+            if ($goods->startsWith($prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private const array TOBACCO = ['2402', '2403', '240411', '240412', '24041990'];
+
+    private const array DRINKS = ['2203', '2204', '2205', '2206', '2208'];
 
     /** Art. 199.ი — the raw tobacco relief ends on 1 January 2028. */
     public function validUntil(): ?string

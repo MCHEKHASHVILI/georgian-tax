@@ -315,6 +315,8 @@ Which state enterprises the Government names under 202.2.ბ is the caller's to 
 
 Which medical institutions the state or a municipality founded is the caller's to say (`Status::PublicMedicalInstitution`): their salaries, like a budget organization's, are outside 82.2.გ's high-mountain allowance.
 
+The passenger allowance (`ImportRelief::TravellerAllowance`, 199.დ.გ–დ.გ¹, 194.5.ბ–ბ²) relieves only the tobacco products and alcohol it lists, whatever their value; the quantities (200 cigarettes, 1 litre of spirits…) are the caller's to check. Before 2026-12-01 it relieved any goods, of import tax and excise alike, so an import tagged with it loosely (a laptop, a car) is now taxed — a behaviour change. A parcel's excise relief (`PostalSmall`, 194.5.ბ¹) likewise reaches only its tobacco and alcoholic drinks.
+
 A side-car of heading 8711 presented on its own is the caller's to say (`new Commodity('8711 90', sideCar: true)`): no subheading gives it a code of its own, and 188.1 row 4¹ leaves it out of the motorcycles' excise.
 
 Where an amount needs something only the caller knows — a retail price for cigarettes, the euro rate for alcohol, last year's family income for property tax — the engine returns `Unresolved` or `NotTaxable` naming it.
