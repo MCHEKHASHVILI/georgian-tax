@@ -22,4 +22,19 @@ enum GamblingActivity
     {
         return $this !== self::GamingHall;
     }
+
+    /** The parts of Art. 97 that give this activity its own object, which 97.1 sets aside. */
+    public function objectArticles(): string
+    {
+        return $this === self::OnlineTotalizator ? '97.9, 97.9³' : '97.9¹';
+    }
+
+    public function describe(): string
+    {
+        return match ($this) {
+            self::OnlineTotalizator => 'an online totalizator',
+            self::GamingHall => 'a gaming hall',
+            self::OnlineGambling => 'online gambling',
+        };
+    }
 }

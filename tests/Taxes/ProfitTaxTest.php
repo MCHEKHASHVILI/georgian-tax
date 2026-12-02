@@ -320,6 +320,74 @@ test('a gambling months figures cannot be negative, nor its month out of range',
         ->and(fn () => new CloseGamblingMonth(Party::company('hall'), 2026, 13, G::GamingHall, Money::GEL(1_000)))->toThrow(InvalidArgumentException::class);
 });
 
+/* ── The gambling part's other outflows (Art. 97.1, 97.9²) ── */
+
+test('a dividend out of a gaming halls profit is deemed paid first and is not taxed again', function () {
+    $hall = Party::company('hall', Status::GamblingOrganizer);
+    $event = new Pay($hall, $this->owner, K::Dividend, Money::GEL(10_000), $this->today, profitYear: 2026, gamblingPart: G::GamingHall);
+    $report = $this->process($event);
+
+    $this->assertNotTaxable($report->for('profit'), '97.9²');
+    expect($report->for('profit')->reason)->toContain('a gaming hall')->toContain('97.9¹');
+    $this->assertExempt($report->for('income'), '130.9'); // the partner's withholding, as before
+});
+
+test('a dividend out of an online totalizators profit is not taxed either', function () {
+    $outcome = $this->profit(new Pay(Party::company('tote'), $this->owner, K::Dividend, Money::GEL(1_000), $this->today, gamblingPart: G::OnlineTotalizator));
+
+    $this->assertNotTaxable($outcome, '97.9²');
+    expect($outcome->reason)->toContain('97.9, 97.9³');
+});
+
+test('a gambling organizers dividend not placed in the gambling part is taxed as any companys', function () {
+    $hall = Party::company('hall', Status::GamblingOrganizer);
+
+    $this->assertTaxed($this->profit($this->dividend($hall, $this->owner, 850)), '98¹.1', '15%', base: 1000, tax: 150);
+});
+
+test('a cost, a representation cost or a gift in the gambling part is not one of 97.1s objects', function () {
+    $hall = Party::company('hall', Status::GamblingOrganizer);
+    $cost = $this->profit(new Expense($hall, Money::GEL(5_000), $this->today, ExpenseNature::NotForProfit, gamblingPart: G::GamingHall));
+    $meals = $this->profit(new Expense($hall, Money::GEL(5_000), $this->today, ExpenseNature::Representation, gamblingPart: G::OnlineGambling));
+    $gift = $this->profit(new Gift($hall, Party::foreignCompany('gmbh', 'DE'), Money::GEL(850), $this->today, gamblingPart: G::GamingHall));
+
+    $this->assertNotTaxable($cost, '97.1');
+    $this->assertNotTaxable($meals, '97.1');
+    $this->assertNotTaxable($gift, '97.1');
+    expect($cost->reason)->toContain('A cost')->toContain('stakes less winnings')
+        ->and($meals->reason)->toContain('A representation cost')->toContain('online gambling')
+        ->and($gift->reason)->toContain('A free supply');
+});
+
+test('the same company outside the gambling part pays on its costs and gifts', function () {
+    $hall = Party::company('hall', Status::GamblingOrganizer);
+
+    $this->assertTaxed($this->profit(new Expense($hall, Money::GEL(850), $this->today, ExpenseNature::NotForProfit)), '98².1.ბ', '15%', base: 1000);
+    $this->assertTaxed($this->profit(new Gift($hall, Party::foreignCompany('gmbh', 'DE'), Money::GEL(850), $this->today)), '98³', '15%', base: 1000);
+});
+
+test('an organization or a georgian pe in the gambling part is unresolved, as only 97.1 sets it aside', function () {
+    $club = new Party('club', PartyKind::Organization);
+    $branch = new Party('branch', PartyKind::Company, Residency::NonResident, 'MT', hasGeorgianPE: true);
+
+    $byClub = $this->profit(new Expense($club, Money::GEL(1_000), $this->today, ExpenseNature::NotForProfit, gamblingPart: G::GamingHall));
+    $byBranch = $this->profit(new Pay($branch, $this->owner, K::Dividend, Money::GEL(1_000), $this->today, gamblingPart: G::OnlineGambling));
+
+    expect($byClub)->toBeInstanceOf(Unresolved::class)
+        ->and($byClub->basis()->ref)->toBe('97.1')
+        ->and($byClub->reason)->toContain('97.2')
+        ->and($byBranch)->toBeInstanceOf(Unresolved::class)
+        ->and($byBranch->reason)->toContain('97.3');
+});
+
+test('a payment other than a dividend ignores the gambling part', function () {
+    $hall = Party::company('hall', Status::GamblingOrganizer);
+    $outcome = $this->profit(new Pay($hall, $this->owner, K::Salary, Money::GEL(1_000), $this->today, gamblingPart: G::GamingHall));
+
+    $this->assertNotTaxable($outcome, '97.1');
+    expect($outcome->reason)->toContain('ordinary business payment');
+});
+
 /* ── A non-resident's rent from non-agents: the year (Art. 97.11, 98.1) ── */
 
 test('a non resident company paid rent by non agents pays fifteen percent of the years net income', function () {

@@ -25,6 +25,8 @@ final readonly class Gift implements TaxableEvent
         public bool $propertyInGeorgia = true,
         /** VAT — what is given, e.g. FoodDonation (172.4.ჰ). */
         public ?SupplyCategory $what = null,
+        /** Profit tax 97.1, 97.9–9³ — given in this gambling activity's part, which 97.1 sets aside. */
+        public ?GamblingActivity $gamblingPart = null,
     ) {}
 
     public function recipient(): Party { return $this->recipient; }

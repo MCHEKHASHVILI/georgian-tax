@@ -36,9 +36,9 @@ use OutOfBoundsException;
  * individual organizer pays income tax instead (80.7, 80.7¹, 309.16), which is not modelled. How a
  * non-resident company without a Georgian PE would declare it the Code does not say: Unresolved.
  *
- * Not modelled: deeming a dividend paid from this profit first (97.9²) — tag the dividend with
- * `ExemptProfit::GamblingClubOrTotalizator` (99.1.ს) where that exemption reaches it; and 97.1's other
- * objects outside the gambling part of a company that also does other business.
+ * 97.1's own objects in the gambling part — a cost, a gift, a dividend out of this profit (deemed
+ * paid first, 97.9²) — are not taxed when the caller places them there (`gamblingPart` on the Expense,
+ * Gift or dividend Pay; see IdentifyOutflow). Counting which dividend that profit funds is the caller's.
  */
 #[Article('97.9–9³', 'Profit tax object of gambling organizers')]
 final class AssessGamblingMonth implements Stage

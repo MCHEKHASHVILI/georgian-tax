@@ -439,8 +439,11 @@ A company, organization or Georgian PE closing a calendar month of one gambling 
 | Winnings exceed stakes | Not taxed for the month | 97.9¹, 97.9³ |
 | An individual organizer | Income tax (not modelled), not profit tax | 96, 80.7, 309.16 |
 | A non-resident company without a Georgian PE | Unresolved: 153.10 does not name it | 153.10 |
+| A resident company's dividend out of this profit (`gamblingPart` on the `Pay`) | Not taxed: deemed paid first, and 97.1 sets the part aside | 97.9², 97.1 |
+| A resident company's cost, representation cost or gift in this part (`gamblingPart` on the `Expense` or `Gift`) | Not taxed: not one of 97.1's objects | 97.1 |
+| The same from an organization or a Georgian PE | Unresolved: 97.2 and 97.3 have no such exception in their words | 97.1 |
 
-Not modelled: deeming a dividend paid from this profit first (97.9²); 97.1's objects in a company's other business.
+Not modelled: counting which dividend the gambling profit funds (97.9²) — the caller tags it; a company's other business is taxed under 97.1 as any company's.
 
 ## Taxed outflows (Art. 98¹–98⁴)
 

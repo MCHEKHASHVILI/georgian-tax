@@ -7,6 +7,7 @@ namespace GeorgianTax\ProfitTax\Stage;
 use Closure;
 use GeorgianTax\Domain\Event\Expense;
 use GeorgianTax\Domain\Event\ExpenseNature;
+use GeorgianTax\Domain\Event\GamblingActivity;
 use GeorgianTax\Domain\Event\Gift;
 use GeorgianTax\Domain\Event\NonMarketDeal;
 use GeorgianTax\Domain\Event\Pay;
@@ -25,6 +26,12 @@ use GeorgianTax\ProfitTax\OutflowKind;
 /**
  * Who pays profit tax (Art. 96) and on what (Art. 97). A resident company or a Georgian PE pays on
  * value leaving it; ordinary income and ordinary business costs create no profit tax at all.
+ *
+ * 97.1 sets the gambling activities of 97.9–9³ aside: in that part the object is the month's stakes
+ * (less winnings), taxed by `CloseGamblingMonth`, so a cost, gift or dividend the caller places in
+ * that part (`gamblingPart`) is not one of 97.1's objects. Which dividend comes from that profit is
+ * the caller's to count — 97.9² deems it paid first. 97.2 (an organization) and 97.3 (a Georgian PE)
+ * have no such exception in their own words, so there the outflow is Unresolved.
  */
 #[Article('96–97', 'Profit taxpayer and object')]
 final class IdentifyOutflow implements Stage
@@ -40,6 +47,10 @@ final class IdentifyOutflow implements Stage
 
         if ($company->is(Status::CreditInstitution)) {
             return $o->notTaxable(new Citation('97.12'), 'Banks and lenders pay profit tax on the year (a CloseYear event) at 20% (98.4), not on distributions.');
+        }
+
+        if (($part = $this->gamblingPart($event)) !== null) {
+            return $this->inGamblingPart($o, $company, $part);
         }
 
         return match (true) {
@@ -59,6 +70,42 @@ final class IdentifyOutflow implements Stage
             default => $this->receiverNote($o)
                 ?? $o->notTaxable(new Citation('97.1'), 'An ordinary business payment; profit tax arises only when profit leaves the company.'),
         };
+    }
+
+    /** The gambling activity whose part a dividend, a cost or a gift belongs to, if the caller says so. */
+    private function gamblingPart(object $event): ?GamblingActivity
+    {
+        return match (true) {
+            $event instanceof Pay && $event->for === IncomeKind::Dividend, $event instanceof Expense, $event instanceof Gift
+                => $event->gamblingPart,
+            default => null,
+        };
+    }
+
+    /** Art. 97.1 — its objects are not those of the gambling part (97.9–9³); 97.9² — dividends come from that profit first. */
+    private function inGamblingPart(Outflow $o, Party $company, GamblingActivity $part): Outcome
+    {
+        $object = $part->objectArticles();
+        $activity = $part->describe();
+        $base = $part === GamblingActivity::OnlineTotalizator
+            ? "the month's stakes (less winnings, for players who are foreign citizens)"
+            : "the month's stakes less winnings";
+
+        if ($company->kind === PartyKind::Organization || !$company->isResident()) {
+            $whose = $company->kind === PartyKind::Organization ? "an organization's objects (97.2)" : "a Georgian PE's (97.3)";
+
+            return $o->unresolved(new Citation('97.1'), "97.1 sets the gambling part ($object) aside for a resident company; the Code does not say so for $whose, so whether this outflow from $activity is taxed is not settled.");
+        }
+
+        $event = $o->event;
+
+        if ($event instanceof Pay) {
+            return $o->notTaxable(new Citation('97.9²'), "A dividend paid out of the profit of $activity, which is deemed distributed first (97.9²): that profit is taxed on the month ($object), and 97.1 sets that part aside, so its distribution is not a profit tax object.");
+        }
+
+        $what = $event instanceof Gift ? 'A free supply' : ($event->nature === ExpenseNature::Representation ? 'A representation cost' : 'A cost');
+
+        return $o->notTaxable(new Citation('97.1'), "$what in the part of $activity: there the object is $base ($object, a CloseGamblingMonth event), and 97.1 sets that part aside, so it is not one of 97.1's objects.");
     }
 
     /** Art. 96 — a resident company or organization, or a non-resident's Georgian PE. */

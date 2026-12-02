@@ -23,6 +23,8 @@ final readonly class Expense implements TaxableEvent
         public Money $amount,
         public DateTimeImmutable $on,
         public ExpenseNature $nature,
+        /** Art. 97.1, 97.9–9³ — the cost belongs to this gambling activity's part, which 97.1 sets aside. */
+        public ?GamblingActivity $gamblingPart = null,
     ) {}
 
     public function recipient(): Party { return $this->company; }

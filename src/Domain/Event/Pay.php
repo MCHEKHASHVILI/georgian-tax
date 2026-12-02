@@ -61,6 +61,8 @@ final readonly class Pay implements TaxableEvent
         public array $exciseInputs = [],
         /** Art. 82.2.ა.ვ, 82.2.გ — the income is for work or activity in a high-mountain settlement. */
         public bool $inHighMountainSettlement = false,
+        /** Profit tax 97.9² — a dividend paid out of this gambling activity's profit, deemed paid first. */
+        public ?GamblingActivity $gamblingPart = null,
     ) {
         $this->place = $place ?? Place::georgia();
     }
