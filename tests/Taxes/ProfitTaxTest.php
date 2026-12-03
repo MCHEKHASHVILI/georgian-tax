@@ -2,17 +2,21 @@
 
 declare(strict_types=1);
 
+use GeorgianTax\Domain\Asset\Asset;
+use GeorgianTax\Domain\Asset\AssetType;
 use GeorgianTax\Domain\Event\CloseGamblingMonth;
-use GeorgianTax\Domain\Event\CloseRentalYear;
+use GeorgianTax\Domain\Event\CloseNonResidentYear;
 use GeorgianTax\Domain\Event\CloseYear;
 use GeorgianTax\Domain\Event\GamblingActivity as G;
 use GeorgianTax\Domain\Event\Expense;
 use GeorgianTax\Domain\Event\ExpenseNature;
 use GeorgianTax\Domain\Event\Gift;
 use GeorgianTax\Domain\Event\NonMarketDeal;
+use GeorgianTax\Domain\Event\NonResidentIncome as NR;
 use GeorgianTax\Domain\Event\Pay;
 use GeorgianTax\Domain\Event\SelfSupply;
 use GeorgianTax\Domain\Event\SelfSupplyReason;
+use GeorgianTax\Domain\Event\Sell;
 use GeorgianTax\Domain\Income\ExemptProfit;
 use GeorgianTax\Domain\Income\IncomeKind as K;
 use GeorgianTax\Domain\Party\Party;
@@ -392,7 +396,7 @@ test('a payment other than a dividend ignores the gambling part', function () {
 
 test('a non resident company paid rent by non agents pays fifteen percent of the years net income', function () {
     $owner = Party::foreignCompany('gmbh', 'DE');
-    $outcome = $this->profit(new CloseRentalYear($owner, 2026, Money::GEL(24_000), Money::GEL(4_000)));
+    $outcome = $this->profit(new CloseNonResidentYear($owner, 2026, NR::Rent, Money::GEL(24_000), Money::GEL(4_000)));
 
     $this->assertTaxed($outcome, '98.1', '15%', base: 20_000, tax: 3_000); // 97.11; not grossed up: 97.10 is for 97.1–3
     expect($outcome->collection)->toBe(Collection::AnnualDeclaration)
@@ -405,17 +409,17 @@ test('a non resident company paid rent by non agents pays fifteen percent of the
 test('a non resident companys rent year sets earlier losses against the profit', function () {
     $owner = Party::foreignCompany('gmbh', 'DE');
 
-    $partly = $this->profit(new CloseRentalYear($owner, 2026, Money::GEL(10_000), Money::GEL(2_000), lossesCarried: Money::GEL(3_000)));
+    $partly = $this->profit(new CloseNonResidentYear($owner, 2026, NR::Rent, Money::GEL(10_000), Money::GEL(2_000), lossesCarried: Money::GEL(3_000)));
     $this->assertTaxed($partly, '98.1', '15%', base: 5_000, tax: 750);
     expect(implode(' ', $partly->notes))->toContain('3000.00 GEL (121.4)');
 
-    $wholly = $this->profit(new CloseRentalYear($owner, 2026, Money::GEL(10_000), Money::GEL(2_000), lossesCarried: Money::GEL(9_000)));
+    $wholly = $this->profit(new CloseNonResidentYear($owner, 2026, NR::Rent, Money::GEL(10_000), Money::GEL(2_000), lossesCarried: Money::GEL(9_000)));
     $this->assertNotTaxable($wholly, '121.4');
     expect($wholly->reason)->toContain('1000.00 GEL still carried');
 });
 
 test('a non resident companys loss year is not taxed and is carried forward', function () {
-    $outcome = $this->profit(new CloseRentalYear(Party::foreignCompany('gmbh', 'DE'), 2026, Money::GEL(5_000), Money::GEL(6_500)));
+    $outcome = $this->profit(new CloseNonResidentYear(Party::foreignCompany('gmbh', 'DE'), 2026, NR::Rent, Money::GEL(5_000), Money::GEL(6_500)));
 
     $this->assertNotTaxable($outcome, '121.4');
     expect($outcome->reason)->toContain('excess of 1500.00 GEL')->toContain('Losses carried into 2027: 1500.00 GEL');
@@ -424,7 +428,7 @@ test('a non resident companys loss year is not taxed and is carried forward', fu
 test('only a non resident enterprise without a georgian pe is taxed on its rent year', function () {
     $withPe = new Party('branch', PartyKind::Company, Residency::NonResident, 'DE', hasGeorgianPE: true);
     $foundation = new Party('fund', PartyKind::Organization, Residency::NonResident, 'DE');
-    $year = fn (Party $p) => $this->profit(new CloseRentalYear($p, 2026, Money::GEL(1_000), Money::GEL(0)));
+    $year = fn (Party $p) => $this->profit(new CloseNonResidentYear($p, 2026, NR::Rent, Money::GEL(1_000), Money::GEL(0)));
 
     $this->assertNotTaxable($year($this->company), '97.11');
     $this->assertNotTaxable($year($withPe), '97.11');
@@ -434,7 +438,7 @@ test('only a non resident enterprise without a georgian pe is taxed on its rent 
 });
 
 test('no other tax is charged on a non resident companys rent year', function () {
-    $report = $this->taxEngine()->process(new CloseRentalYear(Party::foreignCompany('gmbh', 'DE'), 2026, Money::GEL(1_000), Money::GEL(0)));
+    $report = $this->taxEngine()->process(new CloseNonResidentYear(Party::foreignCompany('gmbh', 'DE'), 2026, NR::Rent, Money::GEL(1_000), Money::GEL(0)));
 
     expect($report->outcomes->keys()->all())->toContain('vat', 'income', 'excise', 'import', 'property');
     foreach ($report->outcomes as $tax => $outcome) {
@@ -451,7 +455,7 @@ test('rent paid to a non resident company is declared on the year when the payer
 
     $this->assertNotTaxable($report->for('profit'), '97.11');
     $this->assertNotTaxable($report->for('income'), '97.11'); // not 134.1.ე: 97.4 sets 97.11 aside
-    expect($report->for('profit')->reason)->toContain('CloseRentalYear');
+    expect($report->for('profit')->reason)->toContain('CloseNonResidentYear');
 
     $byAgent = $this->process(new Pay($this->company, $owner, K::ResidentialRent, Money::GEL(1_000), $this->today));
     $this->assertNotTaxable($byAgent->for('profit'), '97.4');
@@ -461,8 +465,93 @@ test('rent paid to a non resident company is declared on the year when the payer
 });
 
 test('a rent years figures cannot be negative', function () {
-    new CloseRentalYear(Party::foreignCompany('gmbh', 'DE'), 2026, Money::GEL(1_000), Money::GEL(0), lossesCarried: Money::GEL(-1));
+    new CloseNonResidentYear(Party::foreignCompany('gmbh', 'DE'), 2026, NR::Rent, Money::GEL(1_000), Money::GEL(0), lossesCarried: Money::GEL(-1));
 })->throws(InvalidArgumentException::class);
+
+/* ── A non-resident's property sales: the year (Art. 97.5–6, 98.1) ── */
+
+test('a non resident company selling property pays fifteen percent of the years net income', function () {
+    $owner = Party::foreignCompany('gmbh', 'DE');
+    $outcome = $this->profit(new CloseNonResidentYear($owner, 2026, NR::PropertySales, Money::GEL(500_000), Money::GEL(380_000)));
+
+    $this->assertTaxed($outcome, '98.1', '15%', base: 120_000, tax: 18_000); // 97.5; not grossed up: 97.10 is for 97.1–3
+    expect($outcome->collection)->toBe(Collection::AnnualDeclaration)
+        ->and($outcome->due->format('Y-m-d'))->toBe('2027-04-01') // 153.1.გ
+        ->and($outcome->taxpayer)->toBe($owner)
+        ->and($outcome->turnover())->toBeNull()
+        ->and(implode(' ', $outcome->notes))->toContain('(97.5)')->not->toContain('97.11');
+});
+
+test('a non resident companys property sales year sets losses against the profit and carries a loss', function () {
+    $owner = Party::foreignCompany('gmbh', 'DE');
+
+    $partly = $this->profit(new CloseNonResidentYear($owner, 2026, NR::PropertySales, Money::GEL(50_000), Money::GEL(30_000), lossesCarried: Money::GEL(5_000)));
+    $this->assertTaxed($partly, '98.1', '15%', base: 15_000, tax: 2_250);
+
+    $loss = $this->profit(new CloseNonResidentYear($owner, 2026, NR::PropertySales, Money::GEL(50_000), Money::GEL(60_000), lossesCarried: Money::GEL(5_000)));
+    $this->assertNotTaxable($loss, '121.4');
+    expect($loss->reason)->toContain('(97.5)')->toContain('Losses carried into 2027: 15000.00 GEL');
+});
+
+test('only a non resident enterprise without a georgian pe is taxed on its property sales year', function () {
+    $withPe = new Party('branch', PartyKind::Company, Residency::NonResident, 'DE', hasGeorgianPE: true);
+    $foundation = new Party('fund', PartyKind::Organization, Residency::NonResident, 'DE');
+    $year = fn (Party $p) => $this->profit(new CloseNonResidentYear($p, 2026, NR::PropertySales, Money::GEL(1_000), Money::GEL(0)));
+
+    $this->assertNotTaxable($year($this->company), '97.5');
+    $this->assertNotTaxable($year($withPe), '97.5');
+    $this->assertNotTaxable($year($foundation), '97.5');
+    $this->assertNotTaxable($year(Party::foreigner('john', 'US')), '97.5');
+    expect($year(Party::foreigner('john', 'US'))->reason)->toContain('80.4');
+});
+
+test('no other tax is charged on a non resident companys property sales year', function () {
+    $report = $this->taxEngine()->process(new CloseNonResidentYear(Party::foreignCompany('gmbh', 'DE'), 2026, NR::PropertySales, Money::GEL(1_000), Money::GEL(0)));
+
+    foreach ($report->outcomes as $tax => $outcome) {
+        if ($tax !== 'profit') {
+            expect($outcome)->toBeInstanceOf(NotTaxable::class, "$tax: $outcome");
+        }
+    }
+    $this->assertTaxed($report->for('profit'), '98.1', '15%', tax: 150);
+});
+
+test('a non resident company selling georgian property is not withheld but declares on the year', function () {
+    $seller = Party::foreignCompany('gmbh', 'DE');
+    $office = new Asset(AssetType::RealEstate, new DateTimeImmutable('2020-01-01'), Money::GEL(300_000), usedInBusiness: true);
+    $shares = new Asset(AssetType::Shares, new DateTimeImmutable('2020-01-01'), Money::GEL(100_000));
+
+    foreach ([[$office, $this->company], [$office, Party::person('buyer')], [$shares, $this->company]] as [$asset, $buyer]) {
+        $report = $this->process(new Sell($seller, $buyer, $asset, Money::GEL(400_000), $this->today));
+
+        $this->assertNotTaxable($report->for('income'), '97.5'); // 97.4: not 134.1.ე
+        $this->assertNotTaxable($report->for('profit'), '97.5');
+        expect($report->for('profit')->reason)->toContain('CloseNonResidentYear')->toContain('PropertySales');
+    }
+});
+
+test('a non resident organization or individual selling property is taxed as before', function () {
+    $office = new Asset(AssetType::RealEstate, new DateTimeImmutable('2020-01-01'), Money::GEL(300_000));
+    $foundation = new Party('fund', PartyKind::Organization, Residency::NonResident, 'DE');
+
+    $byFoundation = $this->process(new Sell($foundation, $this->company, $office, Money::GEL(400_000), $this->today));
+    expect($byFoundation->for('income')->basis()->ref)->toBe('134.1.ე'); // 97.5 names a საწარმო
+    $this->assertNotTaxable($byFoundation->for('profit'), '97.4');
+
+    $recent = new Asset(AssetType::RealEstate, new DateTimeImmutable('2026-01-01'), Money::GEL(300_000)); // not held 2 years (82.1.ვ.გ)
+    $byPerson = $this->process(new Sell(Party::foreigner('john', 'US'), $this->company, $recent, Money::GEL(400_000), $this->today));
+    expect($byPerson->for('income')->basis()->ref)->toBe('80.4');
+});
+
+test('a non resident companys securities sold through a broker are left as they were', function () {
+    $shares = new Asset(AssetType::Shares, new DateTimeImmutable('2020-01-01'), Money::GEL(100_000));
+    $sale = new Sell(Party::foreignCompany('gmbh', 'DE'), $this->company, $shares, Money::GEL(150_000), $this->today, broker: Party::company('broker'));
+
+    $report = $this->process($sale);
+
+    expect($report->for('income')->basis()->ref)->toBe('134.1.ე')
+        ->and($report->for('profit')->basis()->ref)->toBe('97.4');
+});
 
 /* ── Scope ── */
 

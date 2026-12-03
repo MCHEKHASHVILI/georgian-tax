@@ -73,6 +73,7 @@ final class IncomeTax extends Tax
                 N\NonResidentOilGas::class,
                 N\NonResidentRent::class,
                 N\NonResidentCompanyRent::class,
+                N\NonResidentCompanyPropertySale::class,
                 N\NonResidentSalary::class,
                 N\NonResidentPropertyGain::class,
                 W\Dividend::class,

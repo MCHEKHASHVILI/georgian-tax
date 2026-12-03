@@ -13,6 +13,7 @@ use GeorgianTax\Domain\Event\NonMarketDeal;
 use GeorgianTax\Domain\Event\Pay;
 use GeorgianTax\Domain\Event\SelfSupply;
 use GeorgianTax\Domain\Event\SelfSupplyReason;
+use GeorgianTax\Domain\Event\Sell;
 use GeorgianTax\Domain\Income\IncomeKind;
 use GeorgianTax\Domain\Party\Party;
 use GeorgianTax\Domain\Party\PartyKind;
@@ -120,8 +121,8 @@ final class IdentifyOutflow implements Stage
 
     /**
      * A company *receiving* income pays nothing until it distributes (97.1); a foreign one is withheld
-     * under 134 (97.4) — but for rent paid by someone who is not a tax agent, which it declares on the
-     * year (97.11).
+     * under 134 (97.4) — but for a non-resident company's income from selling property (97.5–6) and
+     * rent paid by someone who is not a tax agent (97.11), which it declares on the year.
      */
     private function receiverNote(Outflow $o): ?Outcome
     {
@@ -136,9 +137,13 @@ final class IdentifyOutflow implements Stage
             return $o->notTaxable(new Citation('97.1'), 'Income received is not taxed; profit tax arises when it is distributed.');
         }
 
+        if ($recipient->kind === PartyKind::Company && $event instanceof Sell && $event->broker === null) {
+            return $o->notTaxable(new Citation('97.5'), 'Income a non-resident company gets from selling property (97.6) is not withheld (97.4): the company declares the year\'s Georgian-source income from such sales less deductions, at 15% (a CloseNonResidentYear event of NonResidentIncome::PropertySales).');
+        }
+
         if ($recipient->kind === PartyKind::Company && in_array($event->kind(), [IncomeKind::Rent, IncomeKind::ResidentialRent], true)
             && !($event->payer()?->kind->canWithhold() ?? false)) {
-            return $o->notTaxable(new Citation('97.11'), 'Rent paid to a non-resident company by someone who is not a tax agent (154.1) is not withheld (97.4): the company declares the year\'s Georgian-source income less deductions, at 15% (a CloseRentalYear event).');
+            return $o->notTaxable(new Citation('97.11'), 'Rent paid to a non-resident company by someone who is not a tax agent (154.1) is not withheld (97.4): the company declares the year\'s Georgian-source income less deductions, at 15% (a CloseNonResidentYear event of NonResidentIncome::Rent).');
         }
 
         return $o->notTaxable(new Citation('97.4'), "A non-resident's Georgian-source income is withheld at source under Art. 134 — see the income outcome.");

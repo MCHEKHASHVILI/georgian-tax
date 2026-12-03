@@ -14,7 +14,7 @@ use Mchekhashvili\TaxLegislation\Law\Article;
 /**
  * Rent paid to a non-resident company by someone who is not a tax agent (154.1) is not taxed at
  * source under 134 (97.4 sets 97.11 aside): the company pays profit tax on the year's net income
- * from a Georgian source (97.11), which a `CloseRentalYear` event assesses. Paid by a tax agent, the
+ * from a Georgian source (97.11), which a `CloseNonResidentYear` event of `NonResidentIncome::Rent` assesses. Paid by a tax agent, the
  * rent is withheld under 134.1.ე as before.
  */
 #[Article('97.11', "Non-resident company's rent from non-agents")]
