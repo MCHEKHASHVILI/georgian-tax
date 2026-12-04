@@ -82,6 +82,22 @@ it('keeps which income came from activity in a high-mountain settlement, for 82.
         ->and((string) $again->for('income')->base)->toBe('2000.00 GEL');   // 2,000 of the 6,000 left
 });
 
+it('keeps which income is budget salary for work in a high-mountain settlement, for 82.2.ა.ვ', function () {
+    $school = Party::company('school', Status::BudgetOrganization);
+    $nino = Party::person('nino', \GeorgianTax\Domain\Party\Relief::HighMountainParentOfThree);
+
+    GeorgianTax::process(new Pay($school, $nino, IncomeKind::Salary, Money::GEL(2000), $this->today));
+    $there = GeorgianTax::process(new Pay($school, $nino, IncomeKind::Salary, Money::GEL(2000), $this->today, inHighMountainSettlement: true));
+    $again = GeorgianTax::process(new Pay($school, $nino, IncomeKind::Salary, Money::GEL(2000), $this->today, inHighMountainSettlement: true));
+
+    $ledger = GeorgianTax::ledger();
+
+    expect((string) $ledger->highMountainBudgetSalary($nino, 2026))->toBe('4000.00 GEL')
+        ->and($ledger->highMountainIncome($nino, 2026)->isZero())->toBeTrue()
+        ->and($there->for('income')->base->isZero())->toBeTrue()
+        ->and((string) $again->for('income')->base)->toBe('1000.00 GEL');   // 1,000 of the 3,000 left
+});
+
 it('carries the VAT threshold across events through the database', function () {
     $shop = Party::company('shop');
     $buyer = Party::company('buyer', Status::VatPayer);

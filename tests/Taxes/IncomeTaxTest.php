@@ -364,6 +364,25 @@ test('82.2.ა.ვ reaches only budget salary for work in a high-mountain settle
     $this->assertNotSame(0, $rent->amount->minor);
 });
 
+test('82.2.ა.ვ counts only budget salary for work there, from every budget organization, towards its 3000', function () {
+    $parent = Party::person('eka', Relief::HighMountainParentOfThree);
+    $school = Party::company('school', Status::BudgetOrganization);
+    $library = Party::company('library', Status::BudgetOrganization);
+    $there = fn (Party $payer, int $gel) => new Pay($payer, $parent, K::Salary, Money::GEL($gel), $this->today, inHighMountainSettlement: true);
+
+    // The same school's salary for work in Tbilisi, and its rent, neither get the relief nor use it up.
+    $this->process(new Pay($school, $parent, K::Salary, Money::GEL(2000), $this->today));
+    $this->process(new Pay($school, $parent, K::Rent, Money::GEL(2000), $this->today, inHighMountainSettlement: true));
+    $first = $this->income($there($school, 2000));
+
+    // A second budget organization's salary there shares the person's one 3,000 a year.
+    $second = $this->income($there($library, 2000));
+
+    $this->assertSame(0, $first->amount->minor);
+    $this->assertSame(100000, $second->base->minor);   // 1,000 of the 3,000 left
+    $this->assertSame(20000, $second->amount->minor);
+});
+
 test('82.3 picks between 82.2.ა.ვ and the other allowances by what each is worth', function () {
     $school = Party::company('school', Status::BudgetOrganization);
 

@@ -41,6 +41,13 @@ interface YearToDate extends Ledger
      */
     public function highMountainIncome(Party $taxpayer, int $year): Money;
 
+    /**
+     * Income-tax base already assessed this year on salary from a budget organization for work in a
+     * high-mountain settlement (Pay::highMountainBudgetSalary()), from every such organization — for
+     * the 82.2.ა.ვ allowance, which reaches and counts only that salary.
+     */
+    public function highMountainBudgetSalary(Party $taxpayer, int $year): Money;
+
     /** Turnover a tax counted for this party since a date — e.g. VAT's rolling 12 months (165.1). */
     public function turnover(Party $party, string $tax, DateTimeImmutable $since): Money;
 

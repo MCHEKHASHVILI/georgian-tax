@@ -77,6 +77,16 @@ final readonly class Pay implements TaxableEvent
             && $this->payer->is(Status::BudgetOrganization, Status::PublicMedicalInstitution));
     }
 
+    /**
+     * Art. 82.2.ა.ვ — salary from a budget organization for work in a high-mountain settlement, the only
+     * income its 3,000 GEL reaches and counts.
+     */
+    public function highMountainBudgetSalary(): bool
+    {
+        return $this->inHighMountainSettlement && $this->for === IncomeKind::Salary
+            && $this->payer->is(Status::BudgetOrganization);
+    }
+
     public function recipient(): Party { return $this->payee; }
     public function payer(): ?Party { return $this->payer; }
     public function kind(): IncomeKind { return $this->for; }

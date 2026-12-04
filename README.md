@@ -119,6 +119,8 @@ GeorgianTax::process(new OwnProperty(Party::company('acme'), new PropertyItem(Pr
 
 `YearToDate::highMountainIncome()` (added 2026-11-30) gives the year's income from activity in a high-mountain settlement, which alone 82.2.გ's 6,000 GEL now reaches and counts: a `HighMountainResident` gets it only on a `Pay` that says `inHighMountainSettlement` (and not on salary from a budget organization or a `Status::PublicMedicalInstitution`), where before it reached any income but budget salary — a behaviour change for callers who tagged the relief. Your own `YearToDate` needs the method. Published migrations: re-publish to get `2026_11_30_000000_add_high_mountain_to_georgian_tax_income_entries`.
 
+`YearToDate::highMountainBudgetSalary()` (added 2026-12-04) gives the year's salary from budget organizations for work in a high-mountain settlement (`Pay::highMountainBudgetSalary()`), which alone 82.2.ა.ვ's 3,000 GEL now counts — from every budget organization, where before it counted everything the paying organization had paid the person as salary that year, wherever the work was. A behaviour change for a parent with budget salary from elsewhere, or from two budget organizations. Your own `YearToDate` needs the method. Published migrations: re-publish to get `2026_12_04_000000_add_high_mountain_budget_to_georgian_tax_income_entries`.
+
 Ledger models live in `GeorgianTax\Ledger\Eloquent\Models`, reports in `Mchekhashvili\TaxLegislation\Assessments\Models` — `Assessment::ofCountry('GE')->with('outcomes')`, `AssessedOutcome::where('due_on', '<=', now())` — and money columns cast to `Money`. `Assessment::event()` gives back the original event, to re-assess after a rate change.
 
 **Events.** From tax-legislation, plus Georgia's own:

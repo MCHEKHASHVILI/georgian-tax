@@ -26,7 +26,7 @@ use Mchekhashvili\Money\Money;
 final readonly class LedgerEntries
 {
     /**
-     * @param array{recipient: string, payer: ?string, kind: IncomeKind, year: int, on: DateTimeImmutable, income: Money, heir: ?HeirOrder, taxableBase: Money, highMountain: bool}|null $income
+     * @param array{recipient: string, payer: ?string, kind: IncomeKind, year: int, on: DateTimeImmutable, income: Money, heir: ?HeirOrder, taxableBase: Money, highMountain: bool, highMountainBudget: bool}|null $income
      * @param list<array{party: string, tax: string, on: DateTimeImmutable, amount: Money}> $turnover
      * @param array{company: string, year: int, category: string, amount: Money}|null $spending
      */
@@ -60,6 +60,7 @@ final readonly class LedgerEntries
             'heir' => $event instanceof Gift || $event instanceof Inherit ? $event->relation : null,
             'taxableBase' => $taxedAsIncome ? $event->income() : Money::GEL(0),   // before allowances
             'highMountain' => $payment instanceof Pay && $payment->highMountainActivity(),   // 82.2.გ
+            'highMountainBudget' => $payment instanceof Pay && $payment->highMountainBudgetSalary(),   // 82.2.ა.ვ
         ];
 
         $spending = match (true) {

@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace GeorgianTax\IncomeTax\Stage;
 
 use Closure;
-use GeorgianTax\Domain\Income\IncomeKind;
 use Mchekhashvili\Money\Money;
 use GeorgianTax\Domain\Party\Relief;
-use GeorgianTax\Domain\Party\Status;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Outcome;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Taxable;
 use GeorgianTax\IncomeTax\Assessment;
@@ -22,9 +20,9 @@ use Mchekhashvili\TaxLegislation\Law\Article;
  * allowance_high_mountain_parent), so an amending law changes them without a code change.
  *
  * 82.2.ა.ვ reaches only salary from a budget organization for work in a high-mountain settlement
- * (Pay::$inHighMountainSettlement), and counts only that salary towards its 3,000 GEL: what the
- * same budget organization paid the person this year (two budget employers in one year are for
- * the caller). With three or more children the salary is sheltered up to 82.2.ა's 3,000; with one
+ * (Pay::highMountainBudgetSalary()), and counts only that salary towards its 3,000 GEL: what every
+ * budget organization paid the person this year for work there, and not salary for work elsewhere
+ * or other income from the same organization (82.2.ა's 3,000 is the person's, in a calendar year). With three or more children the salary is sheltered up to 82.2.ა's 3,000; with one
  * or two the tax on it, up to its own 3,000, is halved (the rate 82.2.ა.ვ) — the base is cut by that
  * share, which on the flat 20% of salary is the same. For 82.3 the halved relief is worth half its
  * allowance.
@@ -51,7 +49,7 @@ final class ApplyAnnualAllowance implements Stage
         }
 
         $used = match (true) {
-            $relief->onlyBudgetSalaryInHighMountains() => $a->ledger->receivedFrom($a->taxpayer(), $a->payer(), $a->year(), IncomeKind::Salary),
+            $relief->onlyBudgetSalaryInHighMountains() => $a->ledger->highMountainBudgetSalary($a->taxpayer(), $a->year()),
             $relief === Relief::HighMountainResident => $a->ledger->highMountainIncome($a->taxpayer(), $a->year()),
             default => $a->ledger->taxableIncome($a->taxpayer(), $a->year()),
         };
@@ -94,8 +92,7 @@ final class ApplyAnnualAllowance implements Stage
                 continue; // 82.2.გ reaches only activity there, and not budget-organization or state clinic salaries
             }
 
-            if ($relief->onlyBudgetSalaryInHighMountains() && !($a->is(IncomeKind::Salary)
-                && $a->payerIs(Status::BudgetOrganization) && ($a->payment()?->inHighMountainSettlement ?? false))) {
+            if ($relief->onlyBudgetSalaryInHighMountains() && !($a->payment()?->highMountainBudgetSalary() ?? false)) {
                 continue; // 82.2.ა.ვ reaches only that salary
             }
 

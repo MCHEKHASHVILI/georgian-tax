@@ -15,7 +15,7 @@ use Mchekhashvili\TaxLegislation\Engine\TaxReport;
 
 final class InMemoryLedger implements YearToDate
 {
-    /** @var list<array{recipient: string, payer: ?string, kind: IncomeKind, year: int, income: Money, heir: ?HeirOrder, taxableBase: Money, highMountain: bool}> */
+    /** @var list<array{recipient: string, payer: ?string, kind: IncomeKind, year: int, income: Money, heir: ?HeirOrder, taxableBase: Money, highMountain: bool, highMountainBudget: bool}> */
     private array $entries = [];
 
     /** @var list<array{party: string, tax: string, date: DateTimeImmutable, amount: Money}> */
@@ -61,15 +61,12 @@ final class InMemoryLedger implements YearToDate
 
     public function highMountainIncome(Party $taxpayer, int $year): Money
     {
-        $total = Money::GEL(0);
+        return $this->taxableWhere($taxpayer, $year, 'highMountain');
+    }
 
-        foreach ($this->entries as $e) {
-            if ($e['recipient'] === $taxpayer->id && $e['year'] === $year && ($e['highMountain'] ?? false)) {
-                $total = $total->plus($e['taxableBase']);
-            }
-        }
-
-        return $total;
+    public function highMountainBudgetSalary(Party $taxpayer, int $year): Money
+    {
+        return $this->taxableWhere($taxpayer, $year, 'highMountainBudget');
     }
 
     public function turnover(Party $party, string $tax, DateTimeImmutable $since): Money
@@ -119,8 +116,22 @@ final class InMemoryLedger implements YearToDate
     {
         $this->entries[] = [
             'recipient' => $recipient->id, 'payer' => $payer?->id, 'kind' => $kind,
-            'year' => $year, 'on' => new DateTimeImmutable("$year-01-01"), 'income' => $income, 'heir' => null, 'taxableBase' => Money::GEL(0), 'highMountain' => false,
+            'year' => $year, 'on' => new DateTimeImmutable("$year-01-01"), 'income' => $income, 'heir' => null, 'taxableBase' => Money::GEL(0), 'highMountain' => false, 'highMountainBudget' => false,
         ];
+    }
+
+    /** The taxable base this year of the recipient's income lines carrying a flag. */
+    private function taxableWhere(Party $taxpayer, int $year, string $flag): Money
+    {
+        $total = Money::GEL(0);
+
+        foreach ($this->entries as $e) {
+            if ($e['recipient'] === $taxpayer->id && $e['year'] === $year && ($e[$flag] ?? false)) {
+                $total = $total->plus($e['taxableBase']);
+            }
+        }
+
+        return $total;
     }
 
     private function matches(array $entry, array $kinds): bool
