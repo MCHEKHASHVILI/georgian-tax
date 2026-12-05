@@ -60,7 +60,7 @@ Only a legal entity, enterprise, organization or individual entrepreneur is a ta
 | Winnings (promo draw, lotto, bingo, lottery) | 20% | 154.1.ე | Lottery win ≤ 1,000 GEL exempt (82.1.ღ) |
 | Withdrawal from slot or online gaming account | 5% | 154.1.ე¹, 80.8, 81.3² | Foreign citizens exempt (82.1.ძ¹) |
 | Scholarship (non-state) | 20% | 154.1.ვ | State scholarship exempt (82.1.ბ) |
-| Dividend | 5% | 154.1.ზ, 130.1 | Exemptions 130.4¹, 130.6–130.9, 23.8, 23¹.9 |
+| Dividend | 5% | 154.1.ზ, 130.1 | Exemptions 130.4¹, 130.6–130.9 (130.9: a gaming hall's or online gambling's part, `gamblingPart`), 23.8, 23¹.9 |
 | Interest | 5% | 154.1.თ, 131.1 | Exemptions 131.5, 131.7–131.9, 82.1.ტ, უ, უ² |
 | Royalty to a resident individual | 20% | 154.1.ი, 132.1 | VAT-registered individuals not withheld; state exempt (132.4) |
 | Broker paying an unregistered person's securities gain | 20% | 154.1.ლ | |
@@ -444,6 +444,7 @@ A company, organization or Georgian PE closing a calendar month of one gambling 
 | An individual organizer | Income tax (not modelled), not profit tax | 96, 80.7, 309.16 |
 | A non-resident company without a Georgian PE | Unresolved: 153.10 does not name it | 153.10 |
 | A resident company's dividend out of this profit (`gamblingPart` on the `Pay`) | Not taxed: deemed paid first, and 97.1 sets the part aside | 97.9², 97.1 |
+| The partner's withholding on that dividend, from 2025+ profit (`profitYear`) of a `Status::GamblingOrganizer`'s gaming hall or online gambling | Exempt; an online totalizator's dividend, or one not tagged, is withheld at 5% (130.1) | 130.9 |
 | A resident company's cost, representation cost or gift in this part (`gamblingPart` on the `Expense` or `Gift`) | Not taxed: not one of 97.1's objects | 97.1 |
 | The same from an organization or a Georgian PE | Unresolved: 97.2 and 97.3 have no such exception in their words | 97.1 |
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GeorgianTax\IncomeTax\Exemption;
 
+use GeorgianTax\Domain\Event\GamblingActivity;
 use GeorgianTax\Domain\Income\IncomeKind;
 use GeorgianTax\Domain\Party\Status;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Exempt;
@@ -17,7 +18,8 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
  *   130.4¹  dividend from an agricultural cooperative, until 2028;
  *   130.7   dividend from a free-industrial-zone company;
  *   130.8   dividend of a bank or lender from 2023+ profits;
- *   130.9   dividend of a gaming-hall or online gambling organizer from 2025+ profits of that activity;
+ *   130.9   dividend of a gaming-hall or online gambling organizer from 2025+ profits of that part of its
+ *           activity (`gamblingPart`, taxed at 98.6) — not an online totalizator's, nor its other profit;
  *   131.5   interest from a licensed financial institution, unless the recipient is one too;
  *   131.9   interest from a free-industrial-zone company.
  */
@@ -37,7 +39,11 @@ final class PassiveIncomeExemptions implements Exemption
                 $a->payerIs(Status::CreditInstitution) && $profitYear !== null && $profitYear >= 2023
                     => $a->exempt(new Citation('130.8'), "A bank's or lender's dividends from 2023+ profits are exempt."),
                 $a->payerIs(Status::GamblingOrganizer) && $profitYear !== null && $profitYear >= 2025
-                    => $a->exempt(new Citation('130.9'), "A gambling organizer's dividends from 2025+ profits are exempt."),
+                    && $this->taxedAt986($a->payment()?->gamblingPart)
+                    => $a->exempt(new Citation('130.9'), sprintf(
+                        "A dividend from %s's 2025+ profit, taxed at 98.6, is exempt.",
+                        $a->payment()->gamblingPart->describe(),
+                    )),
                 default => null,
             };
         }
@@ -52,5 +58,11 @@ final class PassiveIncomeExemptions implements Exemption
         }
 
         return null;
+    }
+
+    /** Art. 130.9 — a gaming hall's or online gambling's part, the profit 98.6 taxes; an online totalizator's is 309.16's. */
+    private function taxedAt986(?GamblingActivity $part): bool
+    {
+        return $part === GamblingActivity::GamingHall || $part === GamblingActivity::OnlineGambling;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use GeorgianTax\Domain\Asset\Asset;
 use GeorgianTax\Domain\Asset\AssetType;
+use GeorgianTax\Domain\Event\GamblingActivity as G;
 use GeorgianTax\Domain\Event\Gift;
 use GeorgianTax\Domain\Event\Inherit;
 use GeorgianTax\Domain\Event\Pay;
@@ -123,6 +124,32 @@ test('bank dividend from recent profits is exempt', function () {
     $event = new Pay(Party::company('bank', Status::CreditInstitution), $this->person, K::Dividend, Money::GEL(1000), $this->today, profitYear: 2024);
 
     $this->assertExempt($this->income($event), '130.8');
+});
+
+test('a gaming halls or online gamblings dividend from that parts 2025 profit is exempt', function () {
+    $hall = Party::company('hall', Status::GamblingOrganizer);
+    $fromHall = new Pay($hall, $this->person, K::Dividend, Money::GEL(1000), $this->today, profitYear: 2025, gamblingPart: G::GamingHall);
+    $fromOnline = new Pay($hall, $this->person, K::Dividend, Money::GEL(1000), $this->today, profitYear: 2026, gamblingPart: G::OnlineGambling);
+
+    $this->assertExempt($this->income($fromHall), '130.9');
+    $this->assertExempt($this->income($fromOnline), '130.9');
+    expect($this->income($fromHall)->reason)->toContain('a gaming hall')->toContain('98.6')
+        ->and($this->income($fromOnline)->reason)->toContain('online gambling');
+});
+
+test('130.9 does not reach an online totalizators dividend, nor a gambling organizers other profit, nor 2024 profit', function () {
+    $organizer = Party::company('organizer', Status::GamblingOrganizer);
+    $dividend = fn (?G $part, int $year) => $this->income(new Pay($organizer, $this->person, K::Dividend, Money::GEL(1000), $this->today, profitYear: $year, gamblingPart: $part));
+
+    $this->assertTaxed($dividend(G::OnlineTotalizator, 2026), '130.1', '5%', Collection::WithheldAtSource); // 309.16, not 98.6
+    $this->assertTaxed($dividend(null, 2026), '130.1', '5%', Collection::WithheldAtSource);                   // the company's other business
+    $this->assertTaxed($dividend(G::GamingHall, 2024), '130.1', '5%', Collection::WithheldAtSource);
+});
+
+test('the gambling part alone does not exempt a company not a gambling organizer', function () {
+    $event = new Pay($this->company, $this->person, K::Dividend, Money::GEL(1000), $this->today, profitYear: 2026, gamblingPart: G::GamingHall);
+
+    $this->assertTaxed($this->income($event), '130.1', '5%', Collection::WithheldAtSource);
 });
 
 test('deposit interest from a bank is exempt', function () {
