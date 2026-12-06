@@ -688,8 +688,10 @@ The year's declaration (`ClosePropertyYear`): a company or organization declares
 | An item cannot be assessed | The year is Unresolved, naming the item | 205.2 |
 | Year's tax not at least 50% (rate `205.4`) below last year's, current payment not paid in full | Interest due from 15 June to the declaration (said in the notes, not computed) | 205.5, 272 |
 | Individual or the state | Not by this declaration (205.11, 205.14) | 205.2 |
+| Bankruptcy opened (`bankruptcyOpened`, the day the court's order entered into force): a year before the opening, or the opening year's part up to it | Due within 15 days of that day (the period `205.10¹`, `property.periods`, read on that day), or by 1 April if that comes first | 205.10¹ |
+| Bankruptcy opened: a year after the opening year | No declaration is filed; Unresolved, as the Code does not say here how any tax for it is settled | 205.10¹ |
 
-Not modelled: computing the 205.5 interest, which 272.2 charges on the company's net arrears across taxes.
+Not modelled: computing the 205.5 interest, which 272.2 charges on the company's net arrears across taxes; how the opening year's part period is counted (its items and months are the caller's); a dissolving company's declaration within 5 working days of the liquidation's registration (205.10), which needs working days (3.2, 3.6).
 
 ## Exemptions (Art. 206)
 

@@ -15,9 +15,11 @@ use GeorgianTax\Domain\Period;
  *            82.1.ვ.გ.note  business use ignored once 2 years have passed since it ended
  *   excise   189.8      a car or motorcycle exported within 180 calendar days of its release
  *   import   198.3      a car exported within 180 calendar days of its release
+ *   property 205.10¹    a bankrupt company's outstanding declarations, within 15 calendar days of
+ *                       the order opening bankruptcy entering into force
  *
  * From resources/law/periods.php, or the database (tables `income.periods`, `excise.periods`,
- * `import.periods`) through LawTables. A period not in force on the day is null, and the rule
+ * `import.periods`, `property.periods`) through LawTables. A period not in force on the day is null, and the rule
  * says so instead of guessing one.
  */
 final readonly class Periods
@@ -27,6 +29,7 @@ final readonly class Periods
         'income' => 'income.periods',
         'excise' => 'excise.periods',
         'import' => 'import.periods',
+        'property' => 'property.periods',
     ];
 
     /** @param array<string, array<string, array<string, mixed>>> $tables table => key => values (length, unit, description) */

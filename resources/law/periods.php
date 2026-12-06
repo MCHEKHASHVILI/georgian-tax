@@ -23,4 +23,7 @@ return [
     'import.periods' => [
         '198.3'          => ['article' => '198.3', 'length' => 180, 'unit' => 'days', 'description' => 'A car exported within, of its release'],
     ],
+    'property.periods' => [
+        '205.10¹'        => ['article' => '205.10¹', 'length' => 15, 'unit' => 'days', 'description' => 'Outstanding declarations filed within, of the bankruptcy order entering into force'],
+    ],
 ];

@@ -461,6 +461,46 @@ test('land is not part of the years declaration, and no figure may be negative',
         ->and(fn () => new ClosePropertyYear($this->company, 2026, [], currentPaid: Money::GEL(-1)))->toThrow(InvalidArgumentException::class);
 });
 
+/* ── Bankruptcy (205.10¹) ── */
+
+test('bankruptcy brings an outstanding year\'s declaration forward to 15 days after the order', function () {
+    $balance = $this->property(new ClosePropertyYear($this->company, 2025, [new PropertyItem(K::Equipment, Money::GEL(100_000))], bankruptcyOpened: new DateTimeImmutable('2026-02-20')));
+
+    $this->assertLevied($balance, '205.2', 1_000);
+    $this->assertSame('2026-03-07', $balance->due->format('Y-m-d'));
+    $this->assertStringContainsString('due within 15 calendar days, by 2026-03-07, not 1 April (205.10¹)', implode(' ', $balance->notes));
+});
+
+test('the opening year is declared for its part up to the opening, within the same 15 days', function () {
+    $balance = $this->property(new ClosePropertyYear($this->company, 2026, [new PropertyItem(K::Equipment, Money::GEL(120_000))], months: 7, bankruptcyOpened: new DateTimeImmutable('2026-07-10')));
+
+    $this->assertLevied($balance, '205.2', 700);
+    $this->assertSame('2026-07-25', $balance->due->format('Y-m-d'));
+    $this->assertStringContainsString('covers 2026 up to the opening, a part period', implode(' ', $balance->notes));
+});
+
+test('a declaration already due by 1 April keeps that day', function () {
+    $balance = $this->property(new ClosePropertyYear($this->company, 2024, [new PropertyItem(K::Equipment, Money::GEL(100_000))], bankruptcyOpened: new DateTimeImmutable('2026-02-20')));
+
+    $this->assertSame('2025-04-01', $balance->due->format('Y-m-d'));
+    $this->assertStringContainsString('already due by 2025-04-01 (205.2), before 205.10¹\'s 15 calendar days ran out on 2026-03-07', implode(' ', $balance->notes));
+});
+
+test('no declaration is filed for a year after the opening', function () {
+    $outcome = $this->property(new ClosePropertyYear($this->company, 2027, [new PropertyItem(K::Equipment, Money::GEL(100_000))], bankruptcyOpened: new DateTimeImmutable('2026-07-10')));
+
+    $this->assertInstanceOf(Unresolved::class, $outcome);
+    $this->assertSame('205.10¹', $outcome->basis()->ref);
+    $this->assertStringContainsString('files no property tax declaration for 2027', $outcome->reason);
+});
+
+test('without bankruptcy the year is due on 1 April as before', function () {
+    $balance = $this->property(new ClosePropertyYear($this->company, 2025, [new PropertyItem(K::Equipment, Money::GEL(100_000))]));
+
+    $this->assertSame('2026-04-01', $balance->due->format('Y-m-d'));
+    $this->assertStringNotContainsString('205.10¹', implode(' ', $balance->notes));
+});
+
 test('every rule and stage cites an article', function () {
     foreach (['Rule\AgriculturalLand', 'Rule\OtherLand', 'Rule\CompanyProperty', 'Rule\IndividualProperty', 'Stage\CurrentPayment', 'Stage\CloseYear', 'Stage\IdentifyTaxpayer', 'Stage\ApplyExemptions'] as $class) {
         $this->assertNotEmpty((new ReflectionClass("GeorgianTax\\PropertyTax\\$class"))->getAttributes(Article::class), $class);

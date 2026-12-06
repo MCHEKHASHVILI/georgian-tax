@@ -86,7 +86,8 @@ it('records the periods the engine counts, by tax', function () {
         ->and($periods('income', 'income.periods')['82.1.ვ.ბ']->values)->toMatchArray(['length' => 6, 'unit' => 'months'])
         ->and($periods('income', 'income.periods')['82.1.ვ.გ.note']->article)->toBe('82.1.ვ.გ')
         ->and($periods('excise', 'excise.periods')['189.8']->values)->toMatchArray(['length' => 180, 'unit' => 'days'])
-        ->and($periods('import', 'import.periods')['198.3']->values)->toMatchArray(['length' => 180, 'unit' => 'days']);
+        ->and($periods('import', 'import.periods')['198.3']->values)->toMatchArray(['length' => 180, 'unit' => 'days'])
+        ->and($periods('property', 'property.periods')['205.10¹']->values)->toMatchArray(['length' => 15, 'unit' => 'days']);
 });
 
 it('records the thresholds the engine draws lines at', function () {

@@ -27,6 +27,13 @@ use Mchekhashvili\Money\Money;
  * `PayPropertyInstalment`; with them the close can tell whether 205.5 applies: the year's actual
  * tax does not bear out a 50% reduction, and the current payment was not paid in full.
  *
+ * `$bankruptcyOpened` is the day the court's order admitting the insolvency application and opening
+ * bankruptcy, under the Law on Rehabilitation and the Collective Satisfaction of Creditors, entered
+ * into force (205.10¹). The declarations not yet filed for the periods before the opening — full
+ * years, and the part of the opening year up to it — are then due within 15 days of that day, and
+ * none is filed for the periods after it. For the opening year, `$items` and `$months` are the
+ * caller's figures for that part: the Code does not say here how the part period is counted.
+ *
  * It creates no income, so the other taxes pass it by.
  */
 final readonly class ClosePropertyYear implements TaxableEvent
@@ -44,6 +51,8 @@ final readonly class ClosePropertyYear implements TaxableEvent
         public ?Money $lastYearTax = null,
         /** 205.6 — last year's property at this year's rates, when the current payment was made so. */
         public ?Money $atCurrentRates = null,
+        /** 205.10¹ — the day the order opening the company's bankruptcy entered into force. */
+        public ?DateTimeImmutable $bankruptcyOpened = null,
     ) {
         foreach ($items as $item) {
             if (!$item instanceof PropertyItem) {
@@ -66,6 +75,12 @@ final readonly class ClosePropertyYear implements TaxableEvent
     public function holding(PropertyItem $item): OwnProperty
     {
         return new OwnProperty($this->company, $item, $this->year, $this->months);
+    }
+
+    /** 205.10¹ — whether the year began after bankruptcy opened, so no declaration is filed for it. */
+    public function afterBankruptcy(): bool
+    {
+        return $this->bankruptcyOpened !== null && $this->year > (int) $this->bankruptcyOpened->format('Y');
     }
 
     public function paid(): Money
