@@ -24,6 +24,8 @@ final readonly class SelfSupply implements TaxableEvent
         public SelfSupplyReason $reason,
         /** Input VAT was credited on these goods (160.3.გ–ე). */
         public bool $inputVatCredited = true,
+        /** Profit tax 97.1, 97.9–9³ — a shortage (98³.2) found in this gambling activity's part, which 97.1 sets aside. */
+        public ?GamblingActivity $gamblingPart = null,
     ) {}
 
     public function recipient(): Party { return $this->taxpayer; }

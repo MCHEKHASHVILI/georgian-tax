@@ -363,11 +363,33 @@ test('a cost, a representation cost or a gift in the gambling part is not one of
         ->and($gift->reason)->toContain('A free supply');
 });
 
+test('a deal off the market price or a shortage in the gambling part is not one of 97.1s objects', function () {
+    $hall = Party::company('hall', Status::GamblingOrganizer);
+    $deal = $this->profit(new NonMarketDeal($hall, Party::person('brother'), Money::GEL(600), Money::GEL(1000), $this->today, gamblingPart: G::GamingHall));
+    $shortage = $this->profit(new SelfSupply($hall, Money::GEL(850), $this->today, SelfSupplyReason::Shortage, gamblingPart: G::OnlineTotalizator));
+
+    $this->assertNotTaxable($deal, '97.1');
+    $this->assertNotTaxable($shortage, '97.1');
+    expect($deal->reason)->toContain('98¹.4')->toContain('a gaming hall')->toContain('97.9¹')
+        ->and($shortage->reason)->toContain('98³.2')->toContain('an online totalizator')->toContain('97.9, 97.9³');
+});
+
+test('a deal at market or a self supply other than a shortage is answered as before, whatever the gambling part', function () {
+    $hall = Party::company('hall', Status::GamblingOrganizer);
+    $fair = $this->profit(new NonMarketDeal($hall, Party::person('brother'), Money::GEL(1000), Money::GEL(1000), $this->today, gamblingPart: G::GamingHall));
+    $staff = $this->profit(new SelfSupply($hall, Money::GEL(850), $this->today, SelfSupplyReason::EmployeePersonalUse, gamblingPart: G::GamingHall));
+
+    $this->assertNotTaxable($fair, '98¹.4');
+    expect($staff->reason)->not->toContain('gaming hall');
+});
+
 test('the same company outside the gambling part pays on its costs and gifts', function () {
     $hall = Party::company('hall', Status::GamblingOrganizer);
 
     $this->assertTaxed($this->profit(new Expense($hall, Money::GEL(850), $this->today, ExpenseNature::NotForProfit)), '98².1.ბ', '15%', base: 1000);
     $this->assertTaxed($this->profit(new Gift($hall, Party::foreignCompany('gmbh', 'DE'), Money::GEL(850), $this->today)), '98³', '15%', base: 1000);
+    $this->assertTaxed($this->profit(new NonMarketDeal($hall, Party::person('brother'), Money::GEL(600), Money::GEL(1000), $this->today)), '98¹.4', '15%', base: 400 / 0.85);
+    $this->assertTaxed($this->profit(new SelfSupply($hall, Money::GEL(850), $this->today, SelfSupplyReason::Shortage)), '98³', '15%', base: 1000);
 });
 
 test('an organization or a georgian pe in the gambling part is unresolved, as only 97.1 sets it aside', function () {

@@ -446,6 +446,7 @@ A company, organization or Georgian PE closing a calendar month of one gambling 
 | A resident company's dividend out of this profit (`gamblingPart` on the `Pay`) | Not taxed: deemed paid first, and 97.1 sets the part aside | 97.9², 97.1 |
 | The partner's withholding on that dividend, from 2025+ profit (`profitYear`) of a `Status::GamblingOrganizer`'s gaming hall or online gambling | Exempt; an online totalizator's dividend, or one not tagged, is withheld at 5% (130.1) | 130.9 |
 | A resident company's cost, representation cost or gift in this part (`gamblingPart` on the `Expense` or `Gift`) | Not taxed: not one of 97.1's objects | 97.1 |
+| A resident company's deal off the market price or shortage in this part (`gamblingPart` on the `NonMarketDeal`, or on a `SelfSupply` of `Shortage`) | Not taxed: not one of 97.1's objects (98¹.4's deemed distribution, 98³.2's free supply); VAT on the shortage is unchanged | 97.1 |
 | The same from an organization or a Georgian PE | Unresolved: 97.2 and 97.3 have no such exception in their words | 97.1 |
 
 Not modelled: counting which dividend the gambling profit funds (97.9²) — the caller tags it; a company's other business is taxed under 97.1 as any company's.

@@ -27,6 +27,8 @@ final readonly class NonMarketDeal implements TaxableEvent
         public bool $companySells = true,
         /** 98¹.4.ბ — a controlled cross-border transaction; the adjustment follows Chapter XVII. */
         public bool $controlledTransaction = false,
+        /** Profit tax 97.1, 97.9–9³ — a deal in this gambling activity's part, which 97.1 sets aside. */
+        public ?GamblingActivity $gamblingPart = null,
     ) {}
 
     /** The value that left the company. Zero when the deal favoured the company. */

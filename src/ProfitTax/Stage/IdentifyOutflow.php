@@ -30,7 +30,8 @@ use GeorgianTax\ProfitTax\OutflowKind;
  *
  * 97.1 sets the gambling activities of 97.9–9³ aside: in that part the object is the month's stakes
  * (less winnings), taxed by `CloseGamblingMonth`, so a cost, gift or dividend the caller places in
- * that part (`gamblingPart`) is not one of 97.1's objects. Which dividend comes from that profit is
+ * that part (`gamblingPart`) is not one of 97.1's objects — nor is a deal off the market price (98¹.4)
+ * or a shortage (98³.2) there. Which dividend comes from that profit is
  * the caller's to count — 97.9² deems it paid first. 97.2 (an organization) and 97.3 (a Georgian PE)
  * have no such exception in their own words, so there the outflow is Unresolved.
  */
@@ -73,12 +74,14 @@ final class IdentifyOutflow implements Stage
         };
     }
 
-    /** The gambling activity whose part a dividend, a cost or a gift belongs to, if the caller says so. */
+    /** The gambling activity whose part a dividend, a cost, a gift, a non-market deal or a shortage belongs to, if the caller says so. */
     private function gamblingPart(object $event): ?GamblingActivity
     {
         return match (true) {
             $event instanceof Pay && $event->for === IncomeKind::Dividend, $event instanceof Expense, $event instanceof Gift
                 => $event->gamblingPart,
+            $event instanceof NonMarketDeal && $event->shortfall()->isPositive() => $event->gamblingPart,
+            $event instanceof SelfSupply && $event->reason === SelfSupplyReason::Shortage => $event->gamblingPart,
             default => null,
         };
     }
@@ -104,7 +107,13 @@ final class IdentifyOutflow implements Stage
             return $o->notTaxable(new Citation('97.9²'), "A dividend paid out of the profit of $activity, which is deemed distributed first (97.9²): that profit is taxed on the month ($object), and 97.1 sets that part aside, so its distribution is not a profit tax object.");
         }
 
-        $what = $event instanceof Gift ? 'A free supply' : ($event->nature === ExpenseNature::Representation ? 'A representation cost' : 'A cost');
+        $what = match (true) {
+            $event instanceof Gift => 'A free supply',
+            $event instanceof NonMarketDeal => 'A deal off the market price (98¹.4, a deemed distribution)',
+            $event instanceof SelfSupply => 'A shortage (98³.2, a free supply)',
+            $event->nature === ExpenseNature::Representation => 'A representation cost',
+            default => 'A cost',
+        };
 
         return $o->notTaxable(new Citation('97.1'), "$what in the part of $activity: there the object is $base ($object, a CloseGamblingMonth event), and 97.1 sets that part aside, so it is not one of 97.1's objects.");
     }
