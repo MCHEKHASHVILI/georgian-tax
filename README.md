@@ -292,6 +292,15 @@ new SelfSupply($company, Money::GEL(10_000), $today, SelfSupplyReason::Deregistr
 
 Interest and insurance are treated as financial services, land and securities sales as exempt, and international transport as export transport, without any category given.
 
+A sale to collect a tax debt or another money claim, or out of an insolvency estate, is a `Sell` with a `ForcedSale` naming who carries it out (161¹):
+
+```php
+new Sell($debtor, $buyer, $equipment, Money::GEL(11_800), $today,
+    forcedSale: new ForcedSale(ForcedSaleKind::Enforcement, by: $bailiff));
+```
+
+VAT is then charged on the price ÷ 1.18 whether or not the owner is a VAT payer, with no exemption of the Code (shares and other intangibles included, as 13.1 counts them as goods), and is withheld by the one selling; a VAT-payer buyer credits it (176.1.დ). Only 161¹'s own exceptions are not taxed: a flat or house, land, a passenger car or motorcycle, and an individual's property, when collecting a debt; an individual entrepreneur's flat or house, land, a motor vehicle and agricultural machinery, from an insolvency estate not sold as one complex (`asWhole: true`). Say a motorcycle, another motor vehicle or agricultural machinery with `item: ForcedSaleItem::…`. The day of payment is the Minister of Finance's order's (161¹.4), not modelled: the outcome's due date is the 15th of the next month. 309.57 leaves an electricity distributor's insolvency estate (`Status::ElectricityDistributor`) to the ordinary rules.
+
 ## What the engine does not decide
 
 It returns `Unresolved`, with the citation, where the Code hands the rule to another act:
@@ -304,7 +313,7 @@ Outside the per-event model:
 - fixed-tax amounts per object (95³.1.ა);
 - gaming organizers' monthly net (80.7);
 - the annual recalculation with deductions (Chapter XV);
-- VAT on forced sales by enforcement or insolvency administrators (161¹), and collateral taken over by a creditor (161.1.ბ);
+- VAT on collateral taken over by a creditor (161.1.ბ);
 - the monthly netting of output against input VAT (`creditableBy` says who may credit, not how much); mixed-use input VAT is apportioned (177.1–4, 177.7), but the input VAT and turnover are the caller's figures, fixed assets in mixed use are spread over their 10 or 5 years (177.5–6, 177.8) from the caller's yearly turnover, and the credit on registration, deregistration or a fixed asset's supply (177.10, on the Minister's terms) is not modelled;
 - tax-free refunds to foreign shoppers (181.5);
 - banks' and lenders' gross income and deductions (97.12, Chapters XIV–XV): `CloseYear` takes them, and the losses still carried (121.4), from the caller;

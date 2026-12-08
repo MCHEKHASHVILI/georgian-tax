@@ -234,7 +234,7 @@ VAT is 18% (Art. 166), declared and paid monthly by the 15th of the next month (
 | Short-term vehicle rental (≤ 30 days; ships ≤ 90) | Where handed over | 162¹.12 |
 | Telecom, broadcasting, electronic services, IP, advertising, consulting, legal, accounting, engineering, data, finance, insurance, staffing, movable rental — for consumers | The customer's location | 162¹.14 |
 
-## Who pays (Art. 161, 165, 165², 168)
+## Who pays (Art. 161–161², 165, 165², 168)
 
 | Case | Who pays | When | Article |
 |---|---|---|---|
@@ -248,7 +248,24 @@ VAT is 18% (Art. 166), declared and paid monthly by the 15th of the next month (
 | Import | Importer | With import duties; 45 days for Government-listed HS 8401–9033 goods | 165².2.ა, 168.2–168.3 |
 | Second-hand goods, art, antiques sold by a taxable dealer under the margin scheme | Dealer, on margin ÷ 1.18; no credit for dealer or buyer | Monthly | 161² |
 
-Not covered: forced sales by enforcement or insolvency administrators (161¹), and collateral taken over by a creditor (161.1.ბ).
+| Goods sold to collect a tax debt or another money claim (not a criminal or administrative sanction) — `Sell` with `ForcedSale(ForcedSaleKind::Enforcement, by: …)` | The owner, whether or not a VAT payer; the person carrying out the sale pays it in the owner's name, on price ÷ 1.18; no exemption of the Code applies; a VAT-payer buyer credits it | On the Minister of Finance's terms; given as the 15th of next month | 161¹.1, 161¹.3, 161¹.4, 176.1.დ |
+| Goods of an insolvency estate sold — `ForcedSaleKind::Insolvency` (`asWhole: true` when sold as one complex) | Same | Same | 161¹.2–161¹.4 |
+| Electricity distributor's insolvency estate (`Status::ElectricityDistributor`) | As any other sale — 161¹.2 does not reach it | — | 309.57 |
+
+Not taxed on a forced sale (`NotTaxable`), unless an insolvency estate is sold as one complex:
+
+| Sale | Not taxed | Article |
+|---|---|---|
+| To collect a debt | A flat or house (`AssetType::Dwelling`) | 161¹.1.ა |
+| | Land | 161¹.1.ბ |
+| | A passenger car (`AssetType::Car`, 8703) or a motorcycle or moped (`ForcedSaleItem::Motorcycle`, 8711) | 161¹.1.გ |
+| | An individual's property (not an individual entrepreneur's) | 161¹.1.დ |
+| Of an insolvency estate | An individual entrepreneur's flat or house | 161¹.2.ა |
+| | Land | 161¹.2.ბ |
+| | A motor vehicle (`AssetType::Car`, `ForcedSaleItem::MotorVehicle`); a motorcycle tagged `ForcedSaleItem::Motorcycle` is Unresolved, as the Code does not say whether it is one | 161¹.2.გ |
+| | Agricultural machinery (`ForcedSaleItem::AgriculturalMachinery`) | 161¹.2.დ |
+
+Not covered: collateral taken over by a creditor (161.1.ბ).
 
 Taxable amount (164.1): the consideration excluding VAT. For import (164¹): customs value plus import taxes and fees other than VAT, plus transport and insurance to the first destination.
 

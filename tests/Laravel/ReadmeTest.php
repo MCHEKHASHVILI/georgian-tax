@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
+use GeorgianTax\Domain\Asset\Asset;
+use GeorgianTax\Domain\Asset\AssetType;
+use GeorgianTax\Domain\Event\ForcedSale;
+use GeorgianTax\Domain\Event\ForcedSaleKind;
 use GeorgianTax\Domain\Event\Import;
 use GeorgianTax\Domain\Event\OwnProperty;
 use GeorgianTax\Domain\Event\Pay;
+use GeorgianTax\Domain\Event\Sell;
 use GeorgianTax\Domain\Event\TemporaryAdmission;
 use GeorgianTax\Domain\Goods\Commodity;
 use GeorgianTax\Domain\Income\IncomeKind;
@@ -74,4 +79,17 @@ it('gives Georgia\'s engine the ways the README names', function () {
     expect(app(GeorgianTaxServiceProvider::ENGINE)->taxes()->keys()->all())
         ->toBe(GeorgianTax::taxes()->keys()->all())
         ->and(Taxes::forCountry('GE')->taxes()->keys()->all())->toBe(GeorgianTax::taxes()->keys()->all());
+});
+
+it('taxes a forced sale as the README says', function () {
+    $debtor = Party::company('debtor');
+    $bailiff = Party::person('bailiff', Status::PrivateBailiff);
+    $equipment = new Asset(AssetType::Other, new DateTimeImmutable('2022-03-01'), Money::GEL(20_000));
+    $today = new DateTimeImmutable('2026-10-30');
+
+    $report = GeorgianTax::process(new Sell($debtor, Party::company('buyer', Status::VatPayer), $equipment, Money::GEL(11_800), $today,
+        forcedSale: new ForcedSale(ForcedSaleKind::Enforcement, by: $bailiff)));
+
+    expect((string) $report->for('vat'))->toBe('Art. 161¹.1 — VAT in particular cases: 18% of 10000.00 GEL = 1800.00 GEL, withheld by bailiff, due 2026-11-15')
+        ->and($report->for('vat')->creditableBy->id)->toBe('buyer');
 });

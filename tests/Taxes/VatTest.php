@@ -9,6 +9,9 @@ use GeorgianTax\Domain\Event\CloseFixedAssetYear;
 use GeorgianTax\Domain\Event\CorrectApportionment;
 use GeorgianTax\Domain\Event\CreditFixedAsset;
 use GeorgianTax\Domain\Event\FixedAsset;
+use GeorgianTax\Domain\Event\ForcedSale;
+use GeorgianTax\Domain\Event\ForcedSaleItem;
+use GeorgianTax\Domain\Event\ForcedSaleKind;
 use GeorgianTax\Domain\Event\Gift;
 use GeorgianTax\Domain\Event\Import;
 use GeorgianTax\Domain\Event\Pay;
@@ -232,6 +235,93 @@ test('margin scheme taxes the margin without credit', function () {
     $this->assertCharged($vat, '161²', Collection::MonthlyDeclaration, 180);
     $this->assertSame(null, $vat->creditableBy);
 });
+
+/* ── Forced sales (161¹) ── */
+
+function forcedSale(Party $owner, AssetType $type, ForcedSaleKind $kind, int $gel = 11_800, bool $asWhole = false, ?ForcedSaleItem $item = null, ?Party $buyer = null): Sell
+{
+    $asset = new Asset($type, new DateTimeImmutable('2020-01-01'), Money::GEL(5_000));
+
+    return new Sell($owner, $buyer ?? Party::company('buyer', Status::VatPayer), $asset, Money::GEL($gel), new DateTimeImmutable('2026-10-30'),
+        forcedSale: new ForcedSale($kind, Party::person('bailiff', Status::PrivateBailiff), $asWhole, $item));
+}
+
+test('goods sold to collect a debt are taxed on the price less the vat in it whoever owns them', function () {
+    $vat = $this->vat(forcedSale(Party::company('debtor'), AssetType::Other, ForcedSaleKind::Enforcement));
+
+    $this->assertCharged($vat, '161¹.1', Collection::WithheldAtSource, 1_800);
+    expect($vat->base->minor)->toBe(1_000_000)
+        ->and($vat->taxpayer->id)->toBe('debtor')
+        ->and($vat->agent->id)->toBe('bailiff')
+        ->and($vat->creditableBy->id)->toBe('buyer')
+        ->and($vat->due->format('Y-m-d'))->toBe('2026-11-15')
+        ->and($vat->turnover())->toBeNull()
+        ->and(implode(' ', $vat->notes))->toContain('161¹.4');
+});
+
+test('a forced sale ignores the exemptions of the code', function () {
+    $vat = $this->vat(forcedSale(Party::company('debtor', Status::VatPayer), AssetType::Shares, ForcedSaleKind::Insolvency, 118_000));
+
+    $this->assertCharged($vat, '161¹.2', Collection::WithheldAtSource, 18_000);
+});
+
+test('an individual entrepreneurs private goods sold to collect a debt are taxed', function () {
+    $owner = Party::person('giorgi')->withKind(PartyKind::IndividualEntrepreneur);
+
+    $this->assertCharged($this->vat(forcedSale($owner, AssetType::Other, ForcedSaleKind::Enforcement)), '161¹.1', Collection::WithheldAtSource, 1_800);
+});
+
+test('a buyer who is not a vat payer credits nothing on a forced sale', function () {
+    $vat = $this->vat(forcedSale(Party::company('debtor'), AssetType::Other, ForcedSaleKind::Enforcement, buyer: Party::person('nino')));
+
+    expect($vat->creditableBy)->toBeNull();
+});
+
+test('a forced sale leaves out what 161¹ lists', function (Party $owner, AssetType $type, ForcedSaleKind $kind, ?ForcedSaleItem $item, string $article) {
+    $this->assertNotTaxable($this->vat(forcedSale($owner, $type, $kind, item: $item)), $article);
+})->with([
+    'a flat collecting a debt' => [Party::company('debtor', Status::VatPayer), AssetType::Dwelling, ForcedSaleKind::Enforcement, null, '161¹.1.ა'],
+    'land collecting a debt' => [Party::company('debtor', Status::VatPayer), AssetType::Land, ForcedSaleKind::Enforcement, null, '161¹.1.ბ'],
+    'a car collecting a debt' => [Party::company('debtor', Status::VatPayer), AssetType::Car, ForcedSaleKind::Enforcement, null, '161¹.1.გ'],
+    'a motorcycle collecting a debt' => [Party::company('debtor', Status::VatPayer), AssetType::Other, ForcedSaleKind::Enforcement, ForcedSaleItem::Motorcycle, '161¹.1.გ'],
+    'an individuals goods collecting a debt' => [Party::person('nino'), AssetType::Other, ForcedSaleKind::Enforcement, null, '161¹.1.დ'],
+    'an individual entrepreneurs flat in insolvency' => [Party::person('giorgi')->withKind(PartyKind::IndividualEntrepreneur), AssetType::Dwelling, ForcedSaleKind::Insolvency, null, '161¹.2.ა'],
+    'land in insolvency' => [Party::company('debtor', Status::VatPayer), AssetType::Land, ForcedSaleKind::Insolvency, null, '161¹.2.ბ'],
+    'a car in insolvency' => [Party::company('debtor', Status::VatPayer), AssetType::Car, ForcedSaleKind::Insolvency, null, '161¹.2.გ'],
+    'a lorry in insolvency' => [Party::company('debtor', Status::VatPayer), AssetType::Other, ForcedSaleKind::Insolvency, ForcedSaleItem::MotorVehicle, '161¹.2.გ'],
+    'a tractor in insolvency' => [Party::company('debtor', Status::VatPayer), AssetType::Other, ForcedSaleKind::Insolvency, ForcedSaleItem::AgriculturalMachinery, '161¹.2.დ'],
+]);
+
+test('an insolvency estate taxes what collecting a debt would leave out', function (AssetType $type, ?ForcedSaleItem $item) {
+    $this->assertCharged($this->vat(forcedSale(Party::company('debtor'), $type, ForcedSaleKind::Insolvency, item: $item)), '161¹.2', Collection::WithheldAtSource, 1_800);
+})->with([
+    'a companys flat' => [AssetType::Dwelling, null],
+    'farm equipment not machinery' => [AssetType::Other, null],
+]);
+
+test('an insolvency estate sold as one complex has no exceptions', function () {
+    $vat = $this->vat(forcedSale(Party::company('debtor'), AssetType::Land, ForcedSaleKind::Insolvency, asWhole: true));
+
+    $this->assertCharged($vat, '161¹.2', Collection::WithheldAtSource, 1_800);
+});
+
+test('whether a motorcycle in insolvency is a motor vehicle is unresolved', function () {
+    $outcome = $this->vat(forcedSale(Party::company('debtor'), AssetType::Other, ForcedSaleKind::Insolvency, item: ForcedSaleItem::Motorcycle));
+
+    $this->assertInstanceOf(Unresolved::class, $outcome, (string) $outcome);
+    $this->assertSame('161¹.2.გ', $outcome->basis()->ref);
+});
+
+test('an electricity distributors insolvency estate is sold under the ordinary rules', function () {
+    $distributor = Party::company('grid', Status::VatPayer, Status::ElectricityDistributor);
+
+    $this->assertExempt($this->vat(forcedSale($distributor, AssetType::Land, ForcedSaleKind::Insolvency)), '171.1.გ');
+    $this->assertCharged($this->vat(forcedSale($distributor, AssetType::Other, ForcedSaleKind::Enforcement)), '161¹.1', Collection::WithheldAtSource, 1_800);
+});
+
+test('only an insolvency estate is sold as a whole', function () {
+    new ForcedSale(ForcedSaleKind::Enforcement, Party::state(), asWhole: true);
+})->throws(InvalidArgumentException::class);
 
 /* ── Proportional credit (177) ── */
 

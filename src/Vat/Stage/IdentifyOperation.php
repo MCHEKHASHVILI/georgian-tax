@@ -6,6 +6,9 @@ namespace GeorgianTax\Vat\Stage;
 
 use Closure;
 use GeorgianTax\Domain\Asset\AssetType;
+use GeorgianTax\Domain\Event\ForcedSale;
+use GeorgianTax\Domain\Event\ForcedSaleItem;
+use GeorgianTax\Domain\Event\ForcedSaleKind;
 use GeorgianTax\Domain\Event\Gift;
 use GeorgianTax\Domain\Event\Import;
 use GeorgianTax\Domain\Event\Pay;
@@ -58,6 +61,10 @@ final class IdentifyOperation implements Stage
     /** 158.2.ბ–158.3 — one-off sales are not economic activity, except a non-residential building. */
     private function sale(Supply $s, Sell $sale, Closure $next): Outcome
     {
+        if (($forced = $s->forcedSale()) !== null) {
+            return $this->forcedSale($s, $sale, $forced, $next);
+        }
+
         $seller = $s->supplier();
         $alwaysEconomic = $sale->asset->type === AssetType::RealEstate;
 
@@ -71,6 +78,49 @@ final class IdentifyOperation implements Stage
         return $privateSale
             ? $s->notTaxable(new Citation('158.2.ბ'), "An individual's one-off sale of personal property is not economic activity.")
             : $next($s);
+    }
+
+    /**
+     * 161¹.1–2 — a forced sale is taxed under 161¹ whoever owns the goods, save for the exceptions
+     * 161¹ lists. An insolvency estate sold as one complex has none (161¹.2).
+     */
+    private function forcedSale(Supply $s, Sell $sale, ForcedSale $forced, Closure $next): Outcome
+    {
+        $type = $sale->asset->type;
+        $owner = $s->supplier();
+
+        if ($forced->kind === ForcedSaleKind::Enforcement) {
+            $exception = match (true) {
+                $type === AssetType::Dwelling => ['161¹.1.ა', 'A flat or house sold to collect a debt is not taxed.'],
+                $type === AssetType::Land => ['161¹.1.ბ', 'Land sold to collect a debt is not taxed.'],
+                $type === AssetType::Car || $forced->item === ForcedSaleItem::Motorcycle
+                    => ['161¹.1.გ', 'A passenger car (8703) or a motorcycle or moped (8711) sold to collect a debt is not taxed.'],
+                $owner->kind === PartyKind::Individual
+                    => ['161¹.1.დ', "An individual's property (not an individual entrepreneur's) sold to collect a debt is not taxed."],
+                default => null,
+            };
+        } elseif ($forced->asWhole) {
+            $exception = null;
+        } else {
+            if ($forced->item === ForcedSaleItem::Motorcycle) {
+                return $s->unresolved(new Citation('161¹.2.გ'), 'Whether a motorcycle is a motor vehicle ("ავტოსატრანსპორტო საშუალება") the Code does not define: tag it ForcedSaleItem::MotorVehicle if it is one, or leave the item out if not.');
+            }
+
+            $exception = match (true) {
+                $type === AssetType::Dwelling && $owner->kind === PartyKind::IndividualEntrepreneur
+                    => ['161¹.2.ა', "An individual entrepreneur's flat or house sold out of the insolvency estate is not taxed."],
+                $type === AssetType::Land => ['161¹.2.ბ', 'Land sold out of the insolvency estate is not taxed.'],
+                $type === AssetType::Car || $forced->item === ForcedSaleItem::MotorVehicle
+                    => ['161¹.2.გ', 'A motor vehicle sold out of the insolvency estate is not taxed.'],
+                $forced->item === ForcedSaleItem::AgriculturalMachinery
+                    => ['161¹.2.დ', 'Agricultural machinery sold out of the insolvency estate is not taxed.'],
+                default => null,
+            };
+        }
+
+        return $exception === null
+            ? $next($s)
+            : $s->notTaxable(new Citation($exception[0]), $exception[1]);
     }
 
     /** 160.3.ა — a free supply is taxed only if input VAT was credited; samples and gifts ≤ 50 GEL are not (157.ი). */

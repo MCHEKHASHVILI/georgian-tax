@@ -6,6 +6,8 @@ namespace GeorgianTax\Vat;
 
 use GeorgianTax\Engine\Deadline;
 use GeorgianTax\Domain\Asset\AssetType;
+use GeorgianTax\Domain\Event\ForcedSale;
+use GeorgianTax\Domain\Event\ForcedSaleKind;
 use GeorgianTax\Domain\Event\Gift;
 use GeorgianTax\Domain\Event\Import;
 use GeorgianTax\Domain\Event\Pay;
@@ -143,13 +145,29 @@ final readonly class Supply
 
     public function usesMarginScheme(): bool
     {
-        return $this->event instanceof Sell && $this->event->marginScheme && $this->supplier()->is(Status::TaxableDealer);
+        return $this->event instanceof Sell && $this->event->marginScheme && $this->forcedSale() === null
+            && $this->supplier()->is(Status::TaxableDealer);
     }
 
-    /** Art. 164 — the consideration without VAT; 164¹ for imports; 161².4 for the margin scheme. */
+    /**
+     * 161¹ — the sale is forced: to collect a debt (161¹.1) or out of an insolvency estate (161¹.2).
+     * 309.57 sets 161¹.2 aside for an electricity distributor, whose estate is then sold under the
+     * ordinary rules.
+     */
+    public function forcedSale(): ?ForcedSale
+    {
+        $forced = $this->event instanceof Sell ? $this->event->forcedSale : null;
+
+        return $forced?->kind === ForcedSaleKind::Insolvency && $this->supplier()->is(Status::ElectricityDistributor)
+            ? null
+            : $forced;
+    }
+
+    /** Art. 164 — the consideration without VAT; 164¹ for imports; 161².4 for the margin scheme; 161¹.3.ა for a forced sale. */
     public function base(): Money
     {
         return match (true) {
+            $this->forcedSale() !== null => $this->event->price->multipliedBy(1 / self::VAT_FRACTION),
             $this->event instanceof Import => $this->event->dutiesGiven() || $this->earlierDuties === null
                 ? $this->event->taxableAmount()
                 : $this->event->taxableAmount()->plus($this->earlierDuties),
@@ -209,10 +227,17 @@ final readonly class Supply
         return new Unresolved(self::TAX, self::cite($basis), $reason);
     }
 
-    /** Art. 174.3, 175 — only a registered VAT payer credits; never on the margin scheme (161².6). */
+    /**
+     * Art. 174.3, 175 — only a registered VAT payer credits; never on the margin scheme (161².6).
+     * On a forced sale the agent is the one selling, and the buyer credits (176.1.დ).
+     */
     private function creditor(?Party $agent): ?Party
     {
-        $buyer = $this->isImport() ? $this->supplier() : ($agent ?? $this->customer());
+        $buyer = match (true) {
+            $this->isImport() => $this->supplier(),
+            $this->forcedSale() !== null => $this->customer(),
+            default => $agent ?? $this->customer(),
+        };
 
         return $buyer !== null && $buyer->is(Status::VatPayer) && !$this->usesMarginScheme() ? $buyer : null;
     }

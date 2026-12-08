@@ -14,6 +14,7 @@ use GeorgianTax\Domain\Party\Party;
 /**
  * Someone sells an asset. The income is the gain (Art. 82.4.ბ): price minus cost, never below zero.
  * Pass $broker when a brokerage pays the proceeds out — it becomes the tax agent (154.1.ლ).
+ * Pass $forcedSale when a bailiff, the tax authority or an insolvency administrator sells it (VAT 161¹).
  */
 final readonly class Sell implements TaxableEvent
 {
@@ -26,6 +27,8 @@ final readonly class Sell implements TaxableEvent
         public ?Party $broker = null,
         /** VAT 161² — a taxable dealer sells second-hand goods, art or antiques under the margin scheme. */
         public bool $marginScheme = false,
+        /** VAT 161¹ — sold to collect a debt, or out of an insolvency estate, by an authorized person. */
+        public ?ForcedSale $forcedSale = null,
     ) {}
 
     public function gain(): Money

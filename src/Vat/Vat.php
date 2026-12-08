@@ -20,8 +20,8 @@ use GeorgianTax\Vat\Rule as R;
  *   ApportionInput        Art. 177       mixed-use input VAT: the month's credit, the year's correction, fixed assets
  *   IdentifyOperation     Art. 158–160³  a supply, an import, or a deemed supply?
  *   ResolvePlaceOfSupply  Art. 162–162¹  supplied in Georgia?
- *   ApplyExemptions       Art. 170–173   exempt with credit, without credit, or exempt import
- *   ApplyLiability        Art. 161, 165, 168   who pays, and when
+ *   ApplyExemptions       Art. 170–173   exempt with credit, without credit, or exempt import (none for 161¹)
+ *   ApplyLiability        Art. 161–161¹, 165, 168   who pays, and when
  *
  * A refund is the original assessment reversed in proportion (Art. 179 adjustment).
  */
@@ -61,6 +61,7 @@ final class Vat extends Tax
             ],
             Stage\ApplyLiability::class => [
                 R\ImportVat::class,
+                R\ForcedSaleVat::class,
                 R\ReverseCharge::class,
                 R\ForeignSupplierToConsumer::class,
                 R\RegisteredSupplier::class,
