@@ -6,6 +6,7 @@ namespace GeorgianTax\Vat;
 
 use GeorgianTax\Engine\Deadline;
 use GeorgianTax\Domain\Asset\AssetType;
+use GeorgianTax\Domain\Event\Collateral;
 use GeorgianTax\Domain\Event\ForcedSale;
 use GeorgianTax\Domain\Event\ForcedSaleKind;
 use GeorgianTax\Domain\Event\Gift;
@@ -145,7 +146,7 @@ final readonly class Supply
 
     public function usesMarginScheme(): bool
     {
-        return $this->event instanceof Sell && $this->event->marginScheme && $this->forcedSale() === null
+        return $this->event instanceof Sell && $this->event->marginScheme && $this->forcedSale() === null && $this->collateral() === null
             && $this->supplier()->is(Status::TaxableDealer);
     }
 
@@ -163,11 +164,21 @@ final readonly class Supply
             : $forced;
     }
 
-    /** Art. 164 — the consideration without VAT; 164¹ for imports; 161².4 for the margin scheme; 161¹.3.ა for a forced sale. */
+    /** 161.1.ბ — collateral passing into the creditor's ownership. */
+    public function collateral(): ?Collateral
+    {
+        return $this->event instanceof Sell ? $this->event->collateral : null;
+    }
+
+    /**
+     * Art. 164 — the consideration without VAT; 164¹ for imports; 161².4 for the margin scheme;
+     * 161¹.3.ა for a forced sale; 161.3.ბ for collateral, its market price without VAT.
+     */
     public function base(): Money
     {
         return match (true) {
             $this->forcedSale() !== null => $this->event->price->multipliedBy(1 / self::VAT_FRACTION),
+            $this->collateral() !== null => $this->collateral()->marketPrice,
             $this->event instanceof Import => $this->event->dutiesGiven() || $this->earlierDuties === null
                 ? $this->event->taxableAmount()
                 : $this->event->taxableAmount()->plus($this->earlierDuties),

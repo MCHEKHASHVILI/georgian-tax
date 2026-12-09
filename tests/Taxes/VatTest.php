@@ -6,6 +6,7 @@ use GeorgianTax\Domain\Asset\Asset;
 use GeorgianTax\Domain\Asset\AssetType;
 use GeorgianTax\Domain\Event\ApportionInputVat;
 use GeorgianTax\Domain\Event\CloseFixedAssetYear;
+use GeorgianTax\Domain\Event\Collateral;
 use GeorgianTax\Domain\Event\CorrectApportionment;
 use GeorgianTax\Domain\Event\CreditFixedAsset;
 use GeorgianTax\Domain\Event\FixedAsset;
@@ -321,6 +322,63 @@ test('an electricity distributors insolvency estate is sold under the ordinary r
 
 test('only an insolvency estate is sold as a whole', function () {
     new ForcedSale(ForcedSaleKind::Enforcement, Party::state(), asWhole: true);
+})->throws(InvalidArgumentException::class);
+
+/* ── Collateral taken over by a creditor (161.1.ბ) ── */
+
+function collateral(Party $debtor, Party $creditor, AssetType $type = AssetType::Other, int $marketPrice = 10_000, int $debt = 7_000): Sell
+{
+    $asset = new Asset($type, new DateTimeImmutable('2020-01-01'), Money::GEL(5_000));
+
+    return new Sell($debtor, $creditor, $asset, Money::GEL($debt), new DateTimeImmutable('2026-10-30'),
+        collateral: new Collateral(Money::GEL($marketPrice)));
+}
+
+test('collateral taken over by a creditor is reverse-charged on its market price', function () {
+    $vat = $this->vat(collateral(Party::company('debtor', Status::VatPayer), Party::company('lender')));
+
+    $this->assertCharged($vat, '161.1.ბ', Collection::ReverseCharge, 1_800);
+    expect($vat->base->minor)->toBe(1_000_000)
+        ->and($vat->taxpayer->id)->toBe('debtor')
+        ->and($vat->agent->id)->toBe('lender')
+        ->and($vat->creditableBy)->toBeNull()
+        ->and($vat->due->format('Y-m-d'))->toBe('2026-11-15')
+        ->and($vat->turnover())->toBeNull()
+        ->and(implode(' ', $vat->notes))->toContain('161.4');
+});
+
+test('an individuals collateral is reverse-charged though a one-off sale of it would not be', function () {
+    $debtor = Party::person('nino');
+
+    $this->assertCharged($this->vat(collateral($debtor, Party::company('lender'), AssetType::Car)), '161.1.ბ', Collection::ReverseCharge, 1_800);
+    $this->assertNotTaxable($this->vat(new Sell($debtor, Party::company('lender'), new Asset(AssetType::Car, new DateTimeImmutable('2020-01-01'), Money::GEL(5_000)), Money::GEL(10_000), new DateTimeImmutable('2026-10-30'))), '158.2.ბ');
+});
+
+test('a creditor registered for vat does not charge it on collateral', function () {
+    $vat = $this->vat(collateral(Party::company('debtor', Status::VatPayer), Party::company('bank', Status::VatPayer)));
+
+    $this->assertNotTaxable($vat, '161.5');
+    expect($vat->turnover())->toBeNull();
+});
+
+test('an individuals flat or house taken as collateral is not reverse-charged', function (Party $debtor) {
+    $this->assertNotTaxable($this->vat(collateral($debtor, Party::company('lender'), AssetType::Dwelling)), '161.6.ბ');
+})->with([
+    'an individual' => [Party::person('nino')],
+    'an individual entrepreneur' => [Party::person('giorgi')->withKind(PartyKind::IndividualEntrepreneur)],
+]);
+
+test('a companys flat taken as collateral is reverse-charged', function () {
+    $this->assertCharged($this->vat(collateral(Party::company('debtor'), Party::company('lender'), AssetType::Dwelling)), '161.1.ბ', Collection::ReverseCharge, 1_800);
+});
+
+test('exempt collateral keeps its exemption', function () {
+    $this->assertExempt($this->vat(collateral(Party::person('nino'), Party::company('lender'), AssetType::Land)), '171.1.გ');
+});
+
+test('a sale is not both forced and collateral', function () {
+    new Sell(Party::company('debtor'), Party::company('lender'), new Asset(AssetType::Other, new DateTimeImmutable('2020-01-01'), Money::GEL(5_000)), Money::GEL(1_000), new DateTimeImmutable('2026-10-30'),
+        forcedSale: new ForcedSale(ForcedSaleKind::Enforcement, Party::state()), collateral: new Collateral(Money::GEL(1_000)));
 })->throws(InvalidArgumentException::class);
 
 /* ── Proportional credit (177) ── */

@@ -265,7 +265,14 @@ Not taxed on a forced sale (`NotTaxable`), unless an insolvency estate is sold a
 | | A motor vehicle (`AssetType::Car`, `ForcedSaleItem::MotorVehicle`); a motorcycle tagged `ForcedSaleItem::Motorcycle` is Unresolved, as the Code does not say whether it is one | 161¹.2.გ |
 | | Agricultural machinery (`ForcedSaleItem::AgriculturalMachinery`) | 161¹.2.დ |
 
-Not covered: collateral taken over by a creditor (161.1.ბ).
+Collateral taken over by a creditor — `Sell` to the creditor with `Collateral(marketPrice: …)`:
+
+| Case | Who pays | When | Article |
+|---|---|---|---|
+| Goods given as security for a contractual obligation pass into the creditor's ownership, whoever gave them | The creditor, as tax agent — reverse charge on the market price without VAT | On the Minister of Finance's terms; given as the 15th of next month | 161.1.ბ, 161.2.ბ, 161.3.ბ, 161.4 |
+| The same, to a creditor registered as a VAT payer | Nobody — the creditor is deemed to have credited it (`NotTaxable`) | — | 161.5 |
+| Exempt goods (land alone, 171.1.გ) | Exempt as such | — | 161.6.ა |
+| An individual's or individual entrepreneur's flat or house with its land (`AssetType::Dwelling`) | Not reverse-charged (`NotTaxable`) | — | 161.6.ბ |
 
 Taxable amount (164.1): the consideration excluding VAT. For import (164¹): customs value plus import taxes and fees other than VAT, plus transport and insurance to the first destination.
 

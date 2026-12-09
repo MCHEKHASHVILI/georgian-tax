@@ -62,6 +62,7 @@ final class Vat extends Tax
             Stage\ApplyLiability::class => [
                 R\ImportVat::class,
                 R\ForcedSaleVat::class,
+                R\CollateralReverseCharge::class,
                 R\ReverseCharge::class,
                 R\ForeignSupplierToConsumer::class,
                 R\RegisteredSupplier::class,

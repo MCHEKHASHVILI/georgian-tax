@@ -65,6 +65,10 @@ final class IdentifyOperation implements Stage
             return $this->forcedSale($s, $sale, $forced, $next);
         }
 
+        if ($s->collateral() !== null) {
+            return $this->collateral($s, $sale, $next);
+        }
+
         $seller = $s->supplier();
         $alwaysEconomic = $sale->asset->type === AssetType::RealEstate;
 
@@ -121,6 +125,22 @@ final class IdentifyOperation implements Stage
         return $exception === null
             ? $next($s)
             : $s->notTaxable(new Citation($exception[0]), $exception[1]);
+    }
+
+    /**
+     * 161.1.ბ — collateral passing into the creditor's ownership is reverse-charged whoever gave it:
+     * 161.6.ბ leaves out only an individual's land with the flat or house on it, which it would not
+     * need to if an individual's one-off transfer (158.2.ბ) were outside 161.1.ბ. "ფიზიკური პირი"
+     * there includes an individual entrepreneur (161¹.1.დ names the entrepreneur when it means to
+     * leave one out). Land alone is exempt (171.1.გ), and so not reverse-charged either (161.6.ა).
+     */
+    private function collateral(Supply $s, Sell $sale, Closure $next): Outcome
+    {
+        $owner = $s->supplier()->kind;
+
+        return $sale->asset->type === AssetType::Dwelling && in_array($owner, [PartyKind::Individual, PartyKind::IndividualEntrepreneur], true)
+            ? $s->notTaxable(new Citation('161.6.ბ'), "An individual's land with the flat or house on it, taken over by a creditor, is not reverse-charged.")
+            : $next($s);
     }
 
     /** 160.3.ა — a free supply is taxed only if input VAT was credited; samples and gifts ≤ 50 GEL are not (157.ი). */

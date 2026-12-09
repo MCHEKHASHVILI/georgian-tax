@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use GeorgianTax\Domain\Asset\Asset;
 use GeorgianTax\Domain\Asset\AssetType;
+use GeorgianTax\Domain\Event\Collateral;
 use GeorgianTax\Domain\Event\ForcedSale;
 use GeorgianTax\Domain\Event\ForcedSaleKind;
 use GeorgianTax\Domain\Event\Import;
@@ -92,4 +93,14 @@ it('taxes a forced sale as the README says', function () {
 
     expect((string) $report->for('vat'))->toBe('Art. 161¹.1 — VAT in particular cases: 18% of 10000.00 GEL = 1800.00 GEL, withheld by bailiff, due 2026-11-15')
         ->and($report->for('vat')->creditableBy->id)->toBe('buyer');
+});
+
+it('reverse-charges collateral as the README says', function () {
+    $equipment = new Asset(AssetType::Other, new DateTimeImmutable('2022-03-01'), Money::GEL(20_000));
+    $today = new DateTimeImmutable('2026-10-30');
+
+    $report = GeorgianTax::process(new Sell(Party::company('debtor'), Party::company('lender'), $equipment, Money::GEL(8_000), $today,
+        collateral: new Collateral(marketPrice: Money::GEL(10_000))));
+
+    expect((string) $report->for('vat'))->toBe('Art. 161.1.ბ — Reverse charge: 18% of 10000.00 GEL = 1800.00 GEL, reverse-charged by lender, due 2026-11-15');
 });
