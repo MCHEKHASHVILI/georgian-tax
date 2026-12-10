@@ -36,6 +36,6 @@ enum Status
     case RegisteredTaxpayer;            // Art. 154.1.ლ
     case TaxableDealer;                 // VAT Art. 157.ქ, 161² — second-hand, art, antiques
     case ExciseProducer;                // VAT Art. 165.3 — must register before the first supply
-    case ElectricityDistributor;        // Art. 309.57 — distributes electricity under the Law on Electricity and Natural Gas; 161¹.2 does not reach it
+    case ElectricityDistributor;        // Art. 309.57 — distributes electricity under the Law on Electricity and Natural Gas; the bankruptcy rules (82.1.ჰ–ჰ¹, 99.1.ფ, 161¹.2, 205.10¹, 206.1.ჰ⁴) do not reach it
     case ListedStateEnterprise;         // Art. 202.2.ბ — a state enterprise the Government names; which ones is for the caller
 }

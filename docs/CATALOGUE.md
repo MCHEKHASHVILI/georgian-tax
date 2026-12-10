@@ -154,7 +154,7 @@ The recipient may file by 1 April for a recalculation on net income (134.3–134
 | Free guarantee or servitude benefit | 82.1.ხ |
 | Free hotel stay ≤ 60 days for a room owner | 82.1.ჯ |
 | Chamber of Notaries aid in high-mountain settlements | 82.1.ჯ¹ |
-| Income during bankruptcy; salary from a bankrupt employer | 82.1.ჰ, ჰ¹ |
+| Income during bankruptcy; salary from a bankrupt employer — not an electricity distributor's (309.57) | 82.1.ჰ, ჰ¹ |
 | Expropriation compensation | 82.1.ჰ² |
 | High-mountain enterprise income, 10 years from status | 82.1.ჰ³ |
 | Micro power plant surplus sold to the grid | 82.1.ჰ⁴ |
@@ -510,6 +510,7 @@ Not modelled: counting which dividend the gambling profit funds (97.9²) — the
 |---|---|---|
 | Free-industrial-zone company, permitted activity | Exempt | 99.1.ნ |
 | Company in bankruptcy | Exempt | 99.1.ფ |
+| Electricity distributor in bankruptcy (`Status::ElectricityDistributor`) | As any other company — 99.1.ფ does not reach it | 309.57 |
 | High-mountain enterprise, 10 years from status | Exempt | 99.1.ღ |
 | Investment fund, permitted activity | Exempt | 23¹.8 |
 | International company | 5%, grossed up by 0.95 | 23.10 |
@@ -715,6 +716,7 @@ The year's declaration (`ClosePropertyYear`): a company or organization declares
 | Individual or the state | Not by this declaration (205.11, 205.14) | 205.2 |
 | Bankruptcy opened (`bankruptcyOpened`, the day the court's order entered into force): a year before the opening, or the opening year's part up to it | Due within 15 days of that day (the period `205.10¹`, `property.periods`, read on that day), or by 1 April if that comes first | 205.10¹ |
 | Bankruptcy opened: a year after the opening year | No declaration is filed; Unresolved, as the Code does not say here how any tax for it is settled | 205.10¹ |
+| Bankruptcy opened, an electricity distributor (`Status::ElectricityDistributor`) | As any other year, due 1 April — 205.10¹ does not reach it | 309.57 |
 
 Not modelled: computing the 205.5 interest, which 272.2 charges on the company's net arrears across taxes; how the opening year's part period is counted (its items and months are the caller's); a dissolving company's declaration within 5 working days of the liquidation's registration (205.10), which needs working days (3.2, 3.6).
 
@@ -742,7 +744,7 @@ Not modelled: computing the 205.5 interest, which 272.2 charges on the company's
 | Farmers' movables; agricultural cooperatives until 2028 | 206.1.ჯ–ჯ¹ |
 | Public schools; apartment-building land; house and garage plots within the council limit | 206.1.ჰ–ჰ² |
 | Yachts and boats (HS 8903) | 206.1.ჰ3 |
-| Bankruptcy | 206.1.ჰ4 |
+| Bankruptcy (not an electricity distributor's property, 309.57) | 206.1.ჰ4 |
 | State universities' property | 206.1.ჰ⁵ |
 | High-mountain enterprises, 10 years from status | 206.1.ჰ6 |
 

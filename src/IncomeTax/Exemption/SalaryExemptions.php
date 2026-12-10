@@ -17,7 +17,7 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
  *   82.1.შ  a non-resident working in Georgia 30 days or less a year for a non-resident employer,
  *           unless the cost belongs to the employer's Georgian PE;
  *   82.1.ც  salary in agricultural production, employer's agricultural revenue ≤ 200,000 GEL, until 2028;
- *   82.1.ჰ¹ salary from an employer in bankruptcy;
+ *   82.1.ჰ¹ salary from an employer in bankruptcy (not an electricity distributor, 309.57);
  *   94.4    the first 6,000 GEL a year a small business pays in salaries, if it registered this year
  *           or its prior-year revenue was ≤ 50,000 GEL.
  */
@@ -46,7 +46,7 @@ final class SalaryExemptions implements Exemption
             return $a->exempt(new Citation('82.1.ც'), 'Salary in small-scale agricultural production is exempt until 2028.');
         }
 
-        if ($payer->is(Status::Bankrupt)) {
+        if ($payer->hasBankruptcyRelief()) {
             return $a->exempt(new Citation('82.1.ჰ¹'), 'Salary from an employer in bankruptcy is exempt.');
         }
 

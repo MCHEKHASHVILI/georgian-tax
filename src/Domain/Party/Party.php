@@ -61,6 +61,17 @@ final readonly class Party implements Taxpayer
         return array_any($statuses, fn (Status $s) => in_array($s, $this->statuses, true));
     }
 
+    /**
+     * In bankruptcy (`Status::Bankrupt`), and so released by the Code's bankruptcy rules — 82.1.ჰ,
+     * 82.1.ჰ¹, 99.1.ფ, 206.1.ჰ⁴, 205.10¹ — unless it distributes electricity: 309.57 sets those
+     * rules aside for a person distributing electricity under the Law on Electricity and Natural Gas
+     * (`Status::ElectricityDistributor`), who is then taxed as any other.
+     */
+    public function hasBankruptcyRelief(): bool
+    {
+        return $this->is(Status::Bankrupt) && !$this->is(Status::ElectricityDistributor);
+    }
+
     public function isResident(): bool
     {
         return $this->residency === Residency::Resident;

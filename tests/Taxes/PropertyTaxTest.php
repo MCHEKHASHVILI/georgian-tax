@@ -252,6 +252,12 @@ test('bankrupt is exempt', function () {
     $this->assertExempt($this->property($this->own(Party::company('bust', Status::Bankrupt), new PropertyItem(K::Equipment, Money::GEL(100_000)))), '206.1.ჰ4');
 });
 
+test('a bankrupt electricity distributors property is taxed (309.57)', function () {
+    $grid = Party::company('grid', Status::Bankrupt, Status::ElectricityDistributor);
+
+    $this->assertTaxed($this->property($this->own($grid, new PropertyItem(K::Equipment, Money::GEL(100_000)))), '202.1', 1000);
+});
+
 test('asserted exemption', function () {
     $this->assertExempt($this->property($this->own($this->company, new PropertyItem(K::Equipment, Money::GEL(100_000), exemption: X::MedicalProperty))), '206.1.წ');
 });
@@ -492,6 +498,18 @@ test('no declaration is filed for a year after the opening', function () {
     $this->assertInstanceOf(Unresolved::class, $outcome);
     $this->assertSame('205.10¹', $outcome->basis()->ref);
     $this->assertStringContainsString('files no property tax declaration for 2027', $outcome->reason);
+});
+
+test('309.57 sets 205.10¹ aside for an electricity distributor', function () {
+    $grid = Party::company('grid', Status::Bankrupt, Status::ElectricityDistributor);
+    $past = $this->property(new ClosePropertyYear($grid, 2025, [new PropertyItem(K::Equipment, Money::GEL(100_000))], bankruptcyOpened: new DateTimeImmutable('2026-02-20')));
+    $later = $this->property(new ClosePropertyYear($grid, 2027, [new PropertyItem(K::Equipment, Money::GEL(100_000))], bankruptcyOpened: new DateTimeImmutable('2026-07-10')));
+
+    $this->assertLevied($past, '205.2', 1_000);
+    $this->assertSame('2026-04-01', $past->due->format('Y-m-d'));
+    $this->assertStringContainsString('309.57 sets 205.10¹ aside for an electricity distributor', implode(' ', $past->notes));
+    $this->assertLevied($later, '205.2', 1_000);
+    $this->assertSame('2028-04-01', $later->due->format('Y-m-d'));
 });
 
 test('without bankruptcy the year is due on 1 April as before', function () {

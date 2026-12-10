@@ -7,6 +7,7 @@ namespace GeorgianTax\PropertyTax\Stage;
 use Closure;
 use GeorgianTax\Domain\Event\ClosePropertyYear;
 use GeorgianTax\Domain\Party\PartyKind;
+use GeorgianTax\Domain\Party\Status;
 use GeorgianTax\Domain\Property\PropertyItem;
 use GeorgianTax\Engine\Deadline;
 use GeorgianTax\Engine\LawTables;
@@ -40,7 +41,8 @@ use OutOfBoundsException;
  *          part up to it, is declared within 15 days of the order entering into force (the period
  *          `205.10¹`, `property.periods`, read on that day) — or by 1 April, if that comes first; a
  *          year after the opening year has no declaration, and is Unresolved, as the Code does not
- *          say here how any tax for it is settled
+ *          say here how any tax for it is settled. 309.57 sets 205.10¹ aside for an electricity
+ *          distributor (`Status::ElectricityDistributor`), whose year is closed as any other
  *
  * An item the law cannot assess (an Unresolved) leaves the whole year unresolved, naming it.
  * Individuals do not declare this way: the tax authority computes their tax from their declaration
@@ -72,7 +74,9 @@ final class CloseYear implements Stage
         $due = Deadline::of(Collection::AnnualDeclaration, $event->date());
         $notes = [];
 
-        if ($event->bankruptcyOpened !== null) {
+        if ($event->bankruptcyOpened !== null && $company->is(Status::ElectricityDistributor)) {
+            $notes[] = "Bankruptcy opened on {$event->bankruptcyOpened->format('Y-m-d')}, but 309.57 sets 205.10¹ aside for an electricity distributor: the year is declared by 1 April as any other (205.2).";
+        } elseif ($event->bankruptcyOpened !== null) {
             $opened = $event->bankruptcyOpened->format('Y-m-d');
 
             if ($event->afterBankruptcy()) {

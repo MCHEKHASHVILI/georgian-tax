@@ -63,6 +63,11 @@ test('free zone company is exempt', function () {
     $this->assertExempt($this->profit($this->dividend(Party::company('fiz', Status::FreeIndustrialZone), $this->owner, 1000)), '99.1.ნ');
 });
 
+test('a company in bankruptcy is exempt, but not an electricity distributor (309.57)', function () {
+    $this->assertExempt($this->profit($this->dividend(Party::company('bust', Status::Bankrupt), $this->owner, 1000)), '99.1.ფ');
+    $this->assertTaxed($this->profit($this->dividend(Party::company('grid', Status::Bankrupt, Status::ElectricityDistributor), $this->owner, 850)), '98¹.1', '15%', base: 1000, tax: 150);
+});
+
 test('banks are taxed on annual profit not distributions', function () {
     $this->assertNotTaxable($this->profit($this->dividend(Party::company('bank', Status::CreditInstitution), $this->owner, 1000)), '97.12');
 });

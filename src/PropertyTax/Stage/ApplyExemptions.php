@@ -21,7 +21,7 @@ use GeorgianTax\PropertyTax\Holding;
  *   ე   an organization's property, other than land and property used in economic activity
  *   ჩ   property in a free industrial zone
  *   ჰ3  yachts and boats (HS 8903)
- *   ჰ4  property of a bankrupt
+ *   ჰ4  property of a bankrupt (not an electricity distributor's, 309.57)
  *   ჰ6  a high-mountain enterprise's property, for 10 calendar years from the status
  * And any PropertyExemption the caller asserts, within its dates.
  * 206.2: an exemption does not cover land leased out, nor a company's buildings leased out,
@@ -55,7 +55,7 @@ final class ApplyExemptions implements Stage
             return $h->exempt(new Citation('206.1.ჰ3'), 'Yachts and boats (HS 8903) are exempt.');
         }
 
-        if ($owner->is(Status::Bankrupt)) {
+        if ($owner->hasBankruptcyRelief()) {
             return $h->exempt(new Citation('206.1.ჰ4'), 'Property of a person in bankruptcy is exempt.');
         }
 

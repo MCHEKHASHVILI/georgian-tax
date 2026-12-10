@@ -13,7 +13,8 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
 
 /**
  * Income released by the recipient's status:
- *   82.1.ჰ   a person in bankruptcy, after the bankruptcy regime opened;
+ *   82.1.ჰ   a person in bankruptcy, after the bankruptcy regime opened (not an electricity
+ *            distributor, 309.57);
  *   82.1.ჰ³  a high-mountain enterprise, for 10 calendar years from the status (inclusive);
  *   82.1.ჰ⁵  a special enterprise trading with the occupied territories;
  *   82.1.ლ   a farmer's primary supply of own produce, up to 200,000 GEL a year, until 2028;
@@ -26,7 +27,7 @@ final class StatusExemptions implements Exemption
     {
         $recipient = $a->taxpayer();
 
-        if ($recipient->is(Status::Bankrupt)) {
+        if ($recipient->hasBankruptcyRelief()) {
             return $a->exempt(new Citation('82.1.ჰ'), 'Income received in bankruptcy is exempt.');
         }
 

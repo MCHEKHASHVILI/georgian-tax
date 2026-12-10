@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use GeorgianTax\Domain\Income\IncomeKind;
 use GeorgianTax\Domain\Income\Place;
 use GeorgianTax\Domain\Party\Party;
+use GeorgianTax\Domain\Party\Status;
 use GeorgianTax\Domain\Property\PropertyItem;
 use InvalidArgumentException;
 use Mchekhashvili\Money\Money;
@@ -33,6 +34,8 @@ use Mchekhashvili\Money\Money;
  * years, and the part of the opening year up to it — are then due within 15 days of that day, and
  * none is filed for the periods after it. For the opening year, `$items` and `$months` are the
  * caller's figures for that part: the Code does not say here how the part period is counted.
+ * 309.57 sets 205.10¹ aside for an electricity distributor (`Status::ElectricityDistributor`): its
+ * year is then declared by 1 April as any other.
  *
  * It creates no income, so the other taxes pass it by.
  */
@@ -77,10 +80,14 @@ final readonly class ClosePropertyYear implements TaxableEvent
         return new OwnProperty($this->company, $item, $this->year, $this->months);
     }
 
-    /** 205.10¹ — whether the year began after bankruptcy opened, so no declaration is filed for it. */
+    /**
+     * 205.10¹ — whether the year began after bankruptcy opened, so no declaration is filed for it.
+     * Never for an electricity distributor, for whom 309.57 sets 205.10¹ aside.
+     */
     public function afterBankruptcy(): bool
     {
-        return $this->bankruptcyOpened !== null && $this->year > (int) $this->bankruptcyOpened->format('Y');
+        return $this->bankruptcyOpened !== null && !$this->company->is(Status::ElectricityDistributor)
+            && $this->year > (int) $this->bankruptcyOpened->format('Y');
     }
 
     public function paid(): Money

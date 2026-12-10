@@ -40,6 +40,19 @@ test('salary is withheld at twenty percent', function () {
     $this->assertSame(240000, $report->netToRecipient()->minor);
 });
 
+test('salary from an employer in bankruptcy is exempt, but not from an electricity distributor (309.57)', function () {
+    $this->assertExempt($this->income($this->pay(Party::company('bust', Status::Bankrupt), $this->person, K::Salary, 1000)), '82.1.ჰ¹');
+    $this->assertTaxed($this->income($this->pay(Party::company('grid', Status::Bankrupt, Status::ElectricityDistributor), $this->person, K::Salary, 1000)), '154.1.ა', '20%', Collection::WithheldAtSource, 'grid', 200);
+});
+
+test('income of a person in bankruptcy is exempt, but not an electricity distributors (309.57)', function () {
+    $bust = Party::person('bust', Status::Bankrupt)->withKind(PartyKind::IndividualEntrepreneur);
+    $grid = Party::person('grid', Status::Bankrupt, Status::ElectricityDistributor)->withKind(PartyKind::IndividualEntrepreneur);
+
+    $this->assertExempt($this->income($this->pay($this->company, $bust, K::ServiceFee, 1000)), '82.1.ჰ');
+    $this->assertTaxed($this->income($this->pay($this->company, $grid, K::ServiceFee, 1000)), '80.1', '20%', Collection::AnnualDeclaration, null, 200);
+});
+
 test('international company salary is five percent', function () {
     $employer = Party::company('intl', Status::InternationalCompany);
 
