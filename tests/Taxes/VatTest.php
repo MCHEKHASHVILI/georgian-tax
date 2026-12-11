@@ -21,6 +21,8 @@ use GeorgianTax\Domain\Event\SelfSupply;
 use GeorgianTax\Domain\Event\SelfSupplyReason;
 use GeorgianTax\Domain\Event\Sell;
 use GeorgianTax\Domain\Event\Turnover;
+use GeorgianTax\Domain\Event\WarehousePurchase;
+use GeorgianTax\Domain\Event\WarehouseSource;
 use GeorgianTax\Domain\Income\IncomeKind as K;
 use GeorgianTax\Domain\Income\Place;
 use GeorgianTax\Domain\Income\SupplyCategory as C;
@@ -380,6 +382,87 @@ test('a sale is not both forced and collateral', function () {
     new Sell(Party::company('debtor'), Party::company('lender'), new Asset(AssetType::Other, new DateTimeImmutable('2020-01-01'), Money::GEL(5_000)), Money::GEL(1_000), new DateTimeImmutable('2026-10-30'),
         forcedSale: new ForcedSale(ForcedSaleKind::Enforcement, Party::state()), collateral: new Collateral(Money::GEL(1_000)));
 })->throws(InvalidArgumentException::class);
+
+/* ── Foreign goods bought in a customs warehouse or from a FIZ company (161.1.გ–დ) ── */
+
+function warehousePurchase(Party $seller, Party $buyer, int $price = 12_000, ?C $goods = null, WarehouseSource $from = WarehouseSource::CustomsWarehouse, ?int $duties = 0, ?Party $importer = null): Sell
+{
+    $import = new Import($importer ?? $buyer, Money::GEL(10_000), new DateTimeImmutable('2026-10-30'),
+        dutiesAndFees: $duties === null ? null : Money::GEL($duties), goods: $goods);
+
+    return new Sell($seller, $buyer, new Asset(AssetType::Other, new DateTimeImmutable('2026-09-01'), Money::GEL(9_000)), Money::GEL($price),
+        new DateTimeImmutable('2026-10-30'), warehousePurchase: new WarehousePurchase($from, $import));
+}
+
+test('goods bought in a customs warehouse are reverse-charged on the price above the import amount', function () {
+    $buyer = Party::company('importer', Status::VatPayer);
+    $vat = $this->vat(warehousePurchase(Party::company('trader'), $buyer, duties: 500));
+
+    $this->assertCharged($vat, '161.1.გ', Collection::ReverseCharge, 270);      // 18% of 12,000 − 10,500
+    expect($vat->base->minor)->toBe(150_000)
+        ->and($vat->taxpayer->id)->toBe('trader')
+        ->and($vat->agent->id)->toBe('importer')
+        ->and($vat->creditableBy?->id)->toBe('importer')
+        ->and($vat->due->format('Y-m-d'))->toBe('2026-11-15')
+        ->and($vat->turnover())->toBeNull()
+        ->and(implode(' ', $vat->notes))->toContain('161.3.გ.ა')->toContain('161.4');
+});
+
+test('the import itself still pays its vat at customs on the import amount', function () {
+    $sale = warehousePurchase(Party::company('trader'), Party::company('importer'), duties: 500);
+
+    $this->assertCharged($this->vat($sale->warehousePurchase->import), '165².2.ა', Collection::AtCustoms, 1_890);
+});
+
+test('a purchase price not above the import amount leaves nothing to reverse-charge', function () {
+    $this->assertNotTaxable($this->vat(warehousePurchase(Party::company('trader'), Party::company('importer'), price: 10_000)), '161.3.გ.ა');
+});
+
+test('goods whose import is exempt but supply is not are reverse-charged on the whole price', function () {
+    $vat = $this->vat(warehousePurchase(Party::company('trader'), Party::person('nino'), goods: C::PassengerCarOrMotorcycle, duties: null));
+
+    $this->assertCharged($vat, '161.1.გ', Collection::ReverseCharge, 2_160);
+    expect($vat->agent->id)->toBe('nino')
+        ->and($vat->creditableBy)->toBeNull()
+        ->and(implode(' ', $vat->notes))->toContain('173.ზ')->toContain('161.3.გ.ბ');
+});
+
+test('goods whose supply is exempt are not reverse-charged', function (C $goods, string $article, string $why) {
+    $vat = $this->vat(warehousePurchase(Party::company('trader'), Party::company('importer'), goods: $goods));
+
+    $this->assertExemptWithCredit($vat, $article);
+    expect($vat->reason)->toContain('161.6.ა')->toContain($why);
+})->with([
+    'import taxed (164¹.4.გ)' => [C::ScrapMetal, '172.4.ძ', '164¹.4.გ'],
+    'import exempt too' => [C::Books, '172.4.წ', '173.ჰ¹'],
+]);
+
+test('172.4.რ does not reach the goods released under 164¹.4', function () {
+    $this->assertCharged($this->vat(warehousePurchase(Party::company('trader'), Party::company('importer'), goods: C::CustomsWarehouseGoods)), '161.1.გ', Collection::ReverseCharge, 360);
+});
+
+test('goods bought from a free industrial zone company are reverse-charged under 161.1.დ', function () {
+    $vat = $this->vat(warehousePurchase(Party::company('fiz', Status::FreeIndustrialZone), Party::company('importer'), from: WarehouseSource::FreeIndustrialZone));
+
+    $this->assertCharged($vat, '161.1.დ', Collection::ReverseCharge, 360);
+    expect(implode(' ', $vat->notes))->toContain('161.3.დ.ა')->toContain('164¹.5');
+});
+
+test('the import amount needs the imports duties', function () {
+    $vat = $this->vat(warehousePurchase(Party::company('trader'), Party::company('importer'), duties: null));
+
+    expect($vat)->toBeInstanceOf(Unresolved::class)
+        ->and($vat->basis()->ref)->toBe('161.3.გ.ა');
+});
+
+test('a warehouse purchase is the importers and a fiz purchase is from a fiz company', function (Closure $make) {
+    $make();
+})->with([
+    'another importer' => [fn () => warehousePurchase(Party::company('trader'), Party::company('importer'), importer: Party::company('other'))],
+    'not a fiz company' => [fn () => warehousePurchase(Party::company('trader'), Party::company('importer'), from: WarehouseSource::FreeIndustrialZone)],
+    'also collateral' => [fn () => new Sell(Party::company('trader'), Party::company('importer'), new Asset(AssetType::Other, new DateTimeImmutable('2026-09-01'), Money::GEL(9_000)), Money::GEL(12_000), new DateTimeImmutable('2026-10-30'),
+        collateral: new Collateral(Money::GEL(12_000)), warehousePurchase: new WarehousePurchase(WarehouseSource::CustomsWarehouse, new Import(Party::company('importer'), Money::GEL(10_000), new DateTimeImmutable('2026-10-30'))))],
+])->throws(InvalidArgumentException::class);
 
 /* ── Proportional credit (177) ── */
 

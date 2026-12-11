@@ -97,20 +97,29 @@ final class ExemptCategories implements Exemption
 
     public function exempts(Supply $s): ?Outcome
     {
-        if ($s->isImport()) {
+        if ($s->isImport() || ($row = self::rowFor($s->category())) === null) {
             return null;
         }
 
+        [$article, $reason, $withCredit, $countsTowardThreshold] = $row;
+
+        return $withCredit
+            ? $s->exemptWithCredit(new Citation($article), "$reason — no VAT, input credit kept.", $countsTowardThreshold)
+            : $s->exempt(new Citation($article), "$reason — no VAT and no input credit.");
+    }
+
+    /**
+     * The article, reason, credit and threshold of the exemption of a supply of this category, if
+     * any. 161.3.გ–დ ask it of goods bought in a customs warehouse or from a FIZ company.
+     *
+     * @return array{0: string, 1: string, 2: bool, 3: bool}|null
+     */
+    public static function rowFor(?C $of): ?array
+    {
         foreach (self::TABLE as $row) {
-            [$category, $article, $reason, $withCredit] = $row;
-
-            if (!$s->is($category)) {
-                continue;
+            if ($row[0] === $of) {
+                return [$row[1], $row[2], $row[3], $row[4] ?? false];
             }
-
-            return $withCredit
-                ? $s->exemptWithCredit(new Citation($article), "$reason — no VAT, input credit kept.", $row[4] ?? false)
-                : $s->exempt(new Citation($article), "$reason — no VAT and no input credit.");
         }
 
         return null;

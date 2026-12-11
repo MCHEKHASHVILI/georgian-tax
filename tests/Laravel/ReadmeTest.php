@@ -12,6 +12,8 @@ use GeorgianTax\Domain\Event\OwnProperty;
 use GeorgianTax\Domain\Event\Pay;
 use GeorgianTax\Domain\Event\Sell;
 use GeorgianTax\Domain\Event\TemporaryAdmission;
+use GeorgianTax\Domain\Event\WarehousePurchase;
+use GeorgianTax\Domain\Event\WarehouseSource;
 use GeorgianTax\Domain\Goods\Commodity;
 use GeorgianTax\Domain\Income\IncomeKind;
 use GeorgianTax\Domain\Income\Place;
@@ -103,4 +105,17 @@ it('reverse-charges collateral as the README says', function () {
         collateral: new Collateral(marketPrice: Money::GEL(10_000))));
 
     expect((string) $report->for('vat'))->toBe('Art. 161.1.ბ — Reverse charge: 18% of 10000.00 GEL = 1800.00 GEL, reverse-charged by lender, due 2026-11-15');
+});
+
+it('reverse-charges goods bought in a customs warehouse as the README says', function () {
+    $goods = new Asset(AssetType::Other, new DateTimeImmutable('2026-09-01'), Money::GEL(9_000));
+    $today = new DateTimeImmutable('2026-10-30');
+    $importer = Party::company('importer', Status::VatPayer);
+    $release = new Import($importer, customsValue: Money::GEL(10_000), on: $today, dutiesAndFees: Money::GEL(500));
+
+    $report = GeorgianTax::process(new Sell(Party::company('trader'), $importer, $goods, Money::GEL(12_000), $today,
+        warehousePurchase: new WarehousePurchase(WarehouseSource::CustomsWarehouse, $release)));
+
+    expect((string) $report->for('vat'))->toBe('Art. 161.1.გ — Reverse charge: 18% of 1500.00 GEL = 270.00 GEL, reverse-charged by importer, due 2026-11-15')
+        ->and((string) GeorgianTax::process($release)->for('vat'))->toContain('18% of 10500.00 GEL = 1890.00 GEL');
 });

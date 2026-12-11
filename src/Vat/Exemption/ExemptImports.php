@@ -45,14 +45,22 @@ final class ExemptImports implements Exemption
 
     public function exempts(Supply $s): ?Outcome
     {
-        $category = $s->category();
-
-        if (!$s->isImport() || $category === null || !isset(self::TABLE[$category->name])) {
+        if (!$s->isImport() || ($row = self::rowFor($s->category())) === null) {
             return null;
         }
 
-        [$article, $reason] = self::TABLE[$category->name];
+        [$article, $reason] = $row;
 
         return $s->exempt(new Citation($article), "$reason — import exempt from VAT.");
+    }
+
+    /**
+     * The article and reason exempting an import of goods of this category, if any.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public static function rowFor(?C $category): ?array
+    {
+        return $category === null ? null : (self::TABLE[$category->name] ?? null);
     }
 }

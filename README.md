@@ -310,6 +310,17 @@ new Sell($debtor, $lender, $equipment, Money::GEL(8_000), $today,
 
 The creditor then reverse-charges VAT on the market price without VAT (161.2.ბ, 161.3.ბ), whoever gave the goods (an individual's one-off transfer included); a creditor registered as a VAT payer does not, and is deemed to have credited as much (161.5: `NotTaxable`). Exempt goods keep their exemption (161.6.ა), and an individual's — or individual entrepreneur's — flat or house with its land is not reverse-charged (161.6.ბ). The `price` is still what income and profit tax read; the day of payment is the Minister of Finance's order's (161.4), not modelled: the outcome's due date is the 15th of the next month.
 
+Foreign goods bought in a customs warehouse, or from a free-industrial-zone company, and then released into free circulation by the buyer are a `Sell` to the buyer with a `WarehousePurchase` holding that release as its own `Import` (161.1.გ–დ, 164¹.4–5):
+
+```php
+$release = new Import($importer, customsValue: Money::GEL(10_000), on: $today, dutiesAndFees: Money::GEL(500));
+
+new Sell($trader, $importer, $goods, Money::GEL(12_000), $today,
+    warehousePurchase: new WarehousePurchase(WarehouseSource::CustomsWarehouse, $release));
+```
+
+The `Import` pays its VAT at customs on the import amount, as any import; the `Sell` has the buyer reverse-charge the rest (161.2.გ): the positive difference of the purchase price over the import amount when neither the import nor the supply is exempt (161.3.გ.ა, დ.ა — here 18% of 1,500), the whole purchase price when the import is exempt under 173 but the supply is not (161.3.გ.ბ, დ.ბ). When the supply is exempt (170–172, by the `Import`'s `goods`), nothing is reverse-charged (161.6.ა) and a taxed import pays at customs only (164¹.4–5.გ); the customs warehouse's own exemption (172.4.რ) excepts this case. The import amount is read as the import's taxable amount (164¹.1–2), so give its `dutiesAndFees` (zero if none): without them the outcome is Unresolved. A registered buyer charges it too and credits it; a FIZ seller must have `Status::FreeIndustrialZone`. The day of payment is the Minister of Finance's order's (161.4), not modelled: the outcome's due date is the 15th of the next month.
+
 ## What the engine does not decide
 
 It returns `Unresolved`, with the citation, where the Code hands the rule to another act:

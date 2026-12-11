@@ -69,6 +69,10 @@ final class IdentifyOperation implements Stage
             return $this->collateral($s, $sale, $next);
         }
 
+        if ($s->warehousePurchase() !== null) {
+            return $next($s); // 161.1.გ–დ: reverse-charged by the buyer, whoever sold (164¹.4 says "a person")
+        }
+
         $seller = $s->supplier();
         $alwaysEconomic = $sale->asset->type === AssetType::RealEstate;
 

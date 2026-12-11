@@ -15,6 +15,7 @@ use GeorgianTax\Domain\Event\Pay;
 use GeorgianTax\Domain\Event\SelfSupply;
 use GeorgianTax\Domain\Event\Sell;
 use GeorgianTax\Domain\Event\TaxableEvent;
+use GeorgianTax\Domain\Event\WarehousePurchase;
 use GeorgianTax\Domain\Income\IncomeKind;
 use GeorgianTax\Domain\Income\SupplyCategory;
 use Mchekhashvili\Money\Money;
@@ -29,6 +30,7 @@ use Mchekhashvili\TaxLegislation\Engine\Outcome\Taxable;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Unresolved;
 use Mchekhashvili\TaxLegislation\Law\Citation;
 use GeorgianTax\Ledger\YearToDate;
+use GeorgianTax\Vat\Exemption\ExemptImports;
 use Mchekhashvili\TaxLegislation\Rates\RateTable;
 use Mchekhashvili\TaxLegislation\Rates\ThresholdTable;
 
@@ -113,10 +115,11 @@ final readonly class Supply
             $this->event instanceof Pay => $this->event->supply,
             $this->event instanceof Gift => $this->event->what,
             $this->event instanceof Import => $this->event->goods,
+            $this->warehousePurchase() !== null => $this->warehousePurchase()->import->goods,
             default => null,
         };
 
-        if ($explicit !== null) {
+        if ($explicit !== null || $this->warehousePurchase() !== null) {
             return $explicit;
         }
 
@@ -147,7 +150,7 @@ final readonly class Supply
     public function usesMarginScheme(): bool
     {
         return $this->event instanceof Sell && $this->event->marginScheme && $this->forcedSale() === null && $this->collateral() === null
-            && $this->supplier()->is(Status::TaxableDealer);
+            && $this->warehousePurchase() === null && $this->supplier()->is(Status::TaxableDealer);
     }
 
     /**
@@ -170,15 +173,32 @@ final readonly class Supply
         return $this->event instanceof Sell ? $this->event->collateral : null;
     }
 
+    /** 161.1.გ–დ — foreign goods bought in a customs warehouse or from a FIZ company, then released. */
+    public function warehousePurchase(): ?WarehousePurchase
+    {
+        return $this->event instanceof Sell ? $this->event->warehousePurchase : null;
+    }
+
+    /** 161.3.გ–დ — whether the release of the goods bought into free circulation is exempt (173). */
+    public function warehouseImportExempt(): bool
+    {
+        return ExemptImports::rowFor($this->warehousePurchase()?->import->goods) !== null;
+    }
+
     /**
      * Art. 164 — the consideration without VAT; 164¹ for imports; 161².4 for the margin scheme;
-     * 161¹.3.ა for a forced sale; 161.3.ბ for collateral, its market price without VAT.
+     * 161¹.3.ა for a forced sale; 161.3.ბ for collateral, its market price without VAT; 161.3.გ–დ for goods bought in a
+     * customs warehouse or from a FIZ company, the purchase price when their import was exempt, else
+     * its positive difference over the import amount (the import's taxable amount, 164¹.1–2).
      */
     public function base(): Money
     {
         return match (true) {
             $this->forcedSale() !== null => $this->event->price->multipliedBy(1 / self::VAT_FRACTION),
             $this->collateral() !== null => $this->collateral()->marketPrice,
+            $this->warehousePurchase() !== null => $this->warehouseImportExempt()
+                ? $this->event->price
+                : $this->event->price->minus($this->warehousePurchase()->import->taxableAmount())->clampedToZero(),
             $this->event instanceof Import => $this->event->dutiesGiven() || $this->earlierDuties === null
                 ? $this->event->taxableAmount()
                 : $this->event->taxableAmount()->plus($this->earlierDuties),

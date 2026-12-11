@@ -274,6 +274,16 @@ Collateral taken over by a creditor — `Sell` to the creditor with `Collateral(
 | Exempt goods (land alone, 171.1.გ) | Exempt as such | — | 161.6.ა |
 | An individual's or individual entrepreneur's flat or house with its land (`AssetType::Dwelling`) | Not reverse-charged (`NotTaxable`) | — | 161.6.ბ |
 
+Foreign goods bought in a customs warehouse or from a FIZ company and released into free circulation — `Sell` to the importer with `WarehousePurchase(WarehouseSource::…, $import)`:
+
+| Case | Who pays | When | Article |
+|---|---|---|---|
+| The release itself (the `Import`) | The importer, at customs, on the import amount | With the import duties | 164¹.4–5, 165².2.ა |
+| Neither the import nor the supply exempt | The buyer releasing the goods, as tax agent — reverse charge on the purchase price less the import amount, if positive (else `NotTaxable`) | On the Minister of Finance's terms; given as the 15th of next month | 161.1.გ–დ, 161.2.გ, 161.3.გ.ა / დ.ა, 161.4 |
+| Import exempt (173), supply taxed | The buyer — reverse charge on the whole purchase price | As above | 161.3.გ.ბ / დ.ბ, 164¹.4–5.ბ |
+| Supply exempt (170–172 by the import's `goods`; not 172.4.რ) | Not reverse-charged — exempt as such; a taxed import pays at customs only | — | 161.6.ა, 164¹.4–5.გ |
+| The import's `dutiesAndFees` not given (import not exempt) | `Unresolved` — the import amount needs them | — | 161.3.გ.ა / დ.ა |
+
 Taxable amount (164.1): the consideration excluding VAT. For import (164¹): customs value plus import taxes and fees other than VAT, plus transport and insurance to the first destination.
 
 ## Exempt without credit (Art. 170–171)
@@ -340,7 +350,7 @@ The supplier charges no VAT but keeps the right to credit input VAT (169.3, 175.
 | Gold to the National Bank; investment gold | 172.4.ო–ო¹ |
 | Inbound tourism by a tour operator | 172.4.პ |
 | Ship services on import | 172.4.ჟ |
-| Foreign goods in a customs warehouse | 172.4.რ |
+| Foreign goods in a customs warehouse (not those bought there and released, 164¹.4) | 172.4.რ |
 | State-majority lottery | 172.4.ს |
 | Property seized for the budget | 172.4.ტ |
 | Primary agricultural produce (not eggs or fresh chicken) | 172.4.უ |
