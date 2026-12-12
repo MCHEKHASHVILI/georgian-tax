@@ -33,7 +33,7 @@ use OutOfBoundsException;
  * that excess (121's losses are of gross income less deductions), so none is noted.
  *
  * The payers: 153.10 names resident companies, organizations and Georgian PEs for 97.9¹ and 9³; an
- * individual organizer pays income tax instead (80.7, 80.7¹, 309.16), which is not modelled. How a
+ * individual organizer pays income tax instead (80.7, 80.7¹, 309.16; IncomeTax's AssessGamblingMonth). How a
  * non-resident company without a Georgian PE would declare it the Code does not say: Unresolved.
  *
  * 97.1's own objects in the gambling part — a cost, a gift, a dividend out of this profit (deemed

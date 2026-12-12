@@ -21,6 +21,11 @@ use Mchekhashvili\Money\Money;
  *   gaming hall, online gambling stakes less winnings paid, at 20% (97.9¹, 98.6)
  *   … online, foreign citizens  stakes less winnings paid to them, at 5% (97.9¹, 98.5)
  *
+ * An individual organizer pays income tax on the same objects instead, declared by the 15th of the
+ * next month (153.11, 309.16): 20% of a gaming hall's or online gambling's stakes less winnings
+ * (80.7, 81.3¹), 7% of an online totalizator's stakes (309.16), and 5% of the online forms' part
+ * from foreign citizens (80.7, 80.7¹, 81.3³).
+ *
  * One event is one activity and one group of players: `$foreignPlayers` is the part from players
  * who are foreign citizens (98.5), which only the online forms have. An organizer running several
  * activities, or with both groups of players, closes each part separately.
@@ -28,7 +33,7 @@ use Mchekhashvili\Money\Money;
  * The figures are the caller's: the stakes received from the players and the winnings paid to them
  * in the month. A totalizator's domestic part is taxed on its stakes alone; winnings are not deducted.
  *
- * It creates no income, so the other taxes pass it by.
+ * It creates no income, so the other taxes pass it by (income tax looks at an individual's month).
  */
 final readonly class CloseGamblingMonth implements TaxableEvent
 {

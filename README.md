@@ -199,7 +199,7 @@ src/
     VehicleRefund.php  the 189.8 and 198.3 refund on a re-exported vehicle
     LawTables.php the excise table and rules, import lists, land rates and property caps
                   as they stood on a day
-  IncomeTax/      Assessment → IdentifyTaxpayer → ResolveSource → ApplyExemptions
+  IncomeTax/      Assessment → AssessGamblingMonth → IdentifyTaxpayer → ResolveSource → ApplyExemptions
                   → ApplySpecialRegime → ApplyAnnualAllowance → ApplyRules
   Vat/            Supply → IdentifyOperation → ResolvePlaceOfSupply → ApplyExemptions → ApplyLiability
   ProfitTax/      Outflow → IdentifyOutflow → ApplyExemptions → ApplyRules
@@ -228,6 +228,7 @@ Each tax reads the same event in its own terms. A `Pay` of 1,000 GEL for a servi
 
 | Stage | Article | Answers when |
 |---|---|---|
+| `AssessGamblingMonth` | 80.7, 80.7¹, 309.16 | The event is a `CloseGamblingMonth`: an individual organizer's month — 20% of a gaming hall's or online gambling's stakes less winnings (81.3¹), 7% of an online totalizator's stakes (309.16), 5% of the online forms' part from foreign citizens (81.3³), declared by the 15th (153.11); any other organizer is left to profit tax (96) |
 | `IdentifyTaxpayer` | 79 | The recipient is the state, a resident company (profit tax), or a PE; or there is no income |
 | `ResolveSource` | 104 | The income is not Georgian-source |
 | `ApplyExemptions` | 82, 103, … | An exemption applies |
@@ -331,13 +332,13 @@ It returns `Unresolved`, with the citation, where the Code hands the rule to ano
 Outside the per-event model:
 
 - fixed-tax amounts per object (95³.1.ა);
-- gaming organizers' monthly net (80.7);
 - the annual recalculation with deductions (Chapter XV);
 - the monthly netting of output against input VAT (`creditableBy` says who may credit, not how much); mixed-use input VAT is apportioned (177.1–4, 177.7), but the input VAT and turnover are the caller's figures, fixed assets in mixed use are spread over their 10 or 5 years (177.5–6, 177.8) from the caller's yearly turnover, and the credit on registration, deregistration or a fixed asset's supply (177.10, on the Minister's terms) is not modelled;
 - tax-free refunds to foreign shoppers (181.5);
+- a free-industrial-zone company's 4% on goods it supplies to, or buys from, a person registered under Georgian law (25.2–4), a payment the Code does not count among its taxes;
 - banks' and lenders' gross income and deductions (97.12, Chapters XIV–XV): `CloseYear` takes them, and the losses still carried (121.4), from the caller;
 - a non-resident company's year of property sales (97.5–6) or rent from non-agents (97.11): `CloseNonResidentYear` takes the part (`NonResidentIncome::PropertySales` or `::Rent`, one event each), the year's Georgian-source gross income and deductions under it, and the losses still carried (121.4), from the caller. The rent itself is no longer charged 10% under 134.1.ე when the payer is not a tax agent (since 2026-11-28), nor is a non-resident company's `Sell` (since 2026-12-03; it was charged 10% of the gain under 134.1.ე) — behaviour changes for callers who relied on them. A sale whose proceeds a broker pays out (154.1.ლ) is left at 134.1.ე for now. `CloseRentalYear` (2026-11-28) is now `CloseNonResidentYear` with `NonResidentIncome::Rent` as its third argument;
-- a gambling organizer's month (97.9–9³): `CloseGamblingMonth` takes the stakes received and winnings paid, per activity and per group of players, from the caller; which dividend that profit funds (97.9² deems it paid first) is the caller's to count: tag the dividend `Pay`, and any cost (`Expense`), gift (`Gift`), deal off the market price (`NonMarketDeal`, 98¹.4) or shortage (`SelfSupply` of `SelfSupplyReason::Shortage`, 98³.2) in the gambling part, with `gamblingPart: GamblingActivity::…`, and profit tax leaves it out of 97.1's objects (an organization or a Georgian PE: Unresolved, as only 97.1 sets the part aside). The partner's withholding on such a dividend is exempt under 130.9 only for a gaming hall's or online gambling's part (and 2025+ `profitYear`): since 2026-12-05 a `Status::GamblingOrganizer`'s dividend without that tag, or from an online totalizator's part, is withheld at 5% (130.1), where before the status alone exempted it — a behaviour change;
+- a gambling organizer's month (97.9–9³; an individual's, 80.7, 80.7¹, 309.16, in income tax since 2026-12-12): `CloseGamblingMonth` takes the stakes received and winnings paid, per activity and per group of players, from the caller; which dividend that profit funds (97.9² deems it paid first) is the caller's to count: tag the dividend `Pay`, and any cost (`Expense`), gift (`Gift`), deal off the market price (`NonMarketDeal`, 98¹.4) or shortage (`SelfSupply` of `SelfSupplyReason::Shortage`, 98³.2) in the gambling part, with `gamblingPart: GamblingActivity::…`, and profit tax leaves it out of 97.1's objects (an organization or a Georgian PE: Unresolved, as only 97.1 sets the part aside). The partner's withholding on such a dividend is exempt under 130.9 only for a gaming hall's or online gambling's part (and 2025+ `profitYear`): since 2026-12-05 a `Status::GamblingOrganizer`'s dividend without that tag, or from an online totalizator's part, is withheld at 5% (130.1), where before the status alone exempted it — a behaviour change;
 - excise credit on exports (189.1) and a refund instead of the 189 credit;
 - the property tax a company's current payment is based on (205.3): `PayPropertyInstalment` takes last year's tax, and the year's expected tax for a 205.4 reduction, from the caller;
 - 205.5's interest when the year does not bear out a 205.4 reduction: `ClosePropertyYear` says in its notes that it is due, from 15 June to the declaration's day, but does not compute it, as 272.2 charges interest on a company's arrears net of its overpayments across taxes;

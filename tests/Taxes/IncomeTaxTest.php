@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use GeorgianTax\Domain\Asset\Asset;
 use GeorgianTax\Domain\Asset\AssetType;
+use GeorgianTax\Domain\Event\CloseGamblingMonth;
 use GeorgianTax\Domain\Event\GamblingActivity as G;
 use GeorgianTax\Domain\Event\Gift;
 use GeorgianTax\Domain\Event\Inherit;
@@ -20,6 +21,7 @@ use GeorgianTax\Domain\Party\Relief;
 use GeorgianTax\Domain\Party\Residency;
 use GeorgianTax\Domain\Party\Status;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Collection;
+use Mchekhashvili\TaxLegislation\Engine\Outcome\NotTaxable;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Taxable;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Unresolved;
 use GeorgianTax\IncomeTax\IncomeTax;
@@ -339,6 +341,61 @@ test('broker withholds on securities gain', function () {
     $sale = new Sell($this->person, Party::person('buyer'), $shares, Money::GEL(1500), $this->today, Party::company('broker', Status::Broker));
 
     $this->assertTaxed($this->income($sale), '154.1.ლ', '20%', Collection::WithheldAtSource, 'broker', 100);
+});
+
+/* ── An individual gambling organizer's month (Art. 80.7, 80.7¹, 309.16) ── */
+
+test('an individual running a gaming hall declares twenty percent of the months stakes less winnings', function () {
+    $owner = Party::person('nika')->withKind(PartyKind::IndividualEntrepreneur);
+    $outcome = $this->income(new CloseGamblingMonth($owner, 2026, 10, G::GamingHall, Money::GEL(100_000), Money::GEL(70_000)));
+
+    $this->assertTaxed($outcome, '81.3¹', '20%', Collection::MonthlyDeclaration, taxGel: 6_000); // 80.7
+    expect($outcome->base->minor)->toBe(Money::GEL(30_000)->minor)
+        ->and($outcome->taxpayer)->toBe($owner)
+        ->and($outcome->agent)->toBeNull()
+        ->and($outcome->due->format('Y-m-d'))->toBe('2026-11-15') // 135.4, 153.11
+        ->and($outcome->turnover())->toBeNull()
+        ->and(implode(' ', $outcome->notes))->toContain('2026-10')->toContain('(80.7)')->toContain('153.1.ა');
+});
+
+test('an individuals online gambling is twenty percent, its foreign players part five', function () {
+    $owner = Party::person('nika');
+
+    $this->assertTaxed($this->income(new CloseGamblingMonth($owner, 2026, 3, G::OnlineGambling, Money::GEL(50_000), Money::GEL(40_000))), '81.3¹', '20%', Collection::MonthlyDeclaration, taxGel: 2_000);
+    $this->assertTaxed($this->income(new CloseGamblingMonth($owner, 2026, 3, G::OnlineGambling, Money::GEL(50_000), Money::GEL(40_000), foreignPlayers: true)), '81.3³', '5%', Collection::MonthlyDeclaration, taxGel: 500); // 80.7; 81.3¹ leaves it out
+});
+
+test('an individuals online totalizator pays seven percent of its stakes, five on stakes less winnings from foreign players', function () {
+    $owner = Party::person('nika');
+
+    $domestic = $this->income(new CloseGamblingMonth($owner, 2026, 12, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000)));
+    $this->assertTaxed($domestic, '309.16', '7%', Collection::MonthlyDeclaration, taxGel: 1_400); // winnings not deducted
+    expect($domestic->due->format('Y-m-d'))->toBe('2027-01-15')
+        ->and(implode(' ', $domestic->notes))->toContain('82.1.ძ')->toContain('(309.16)');
+
+    $foreign = $this->income(new CloseGamblingMonth($owner, 2026, 2, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000), foreignPlayers: true));
+    $this->assertTaxed($foreign, '81.3³', '5%', Collection::MonthlyDeclaration, taxGel: 100);
+    expect(implode(' ', $foreign->notes))->toContain('foreign citizens')->toContain('(80.7¹)');
+});
+
+test('an individuals month whose winnings exceed its stakes is not taxed', function () {
+    $outcome = $this->income(new CloseGamblingMonth(Party::person('nika'), 2026, 5, G::GamingHall, Money::GEL(10_000), Money::GEL(12_000)));
+
+    $this->assertNotTaxable($outcome, '80.7');
+    expect($outcome->reason)->toContain('Nothing to tax for 2026-05');
+});
+
+test('a company organizer is left to profit tax, and an individuals month to income tax alone', function () {
+    $this->assertNotTaxable($this->income(new CloseGamblingMonth(Party::company('hall'), 2026, 5, G::GamingHall, Money::GEL(10_000), Money::GEL(1_000))), '96');
+    $this->assertNotTaxable($this->income(new CloseGamblingMonth(Party::foreignCompany('bet', 'MT'), 2026, 5, G::OnlineGambling, Money::GEL(10_000), Money::GEL(1_000))), '96');
+
+    $report = $this->process(new CloseGamblingMonth(Party::person('nika'), 2026, 10, G::GamingHall, Money::GEL(1_000), Money::GEL(500)));
+    foreach ($report->outcomes as $tax => $outcome) {
+        if ($tax !== 'income') {
+            expect($outcome)->toBeInstanceOf(NotTaxable::class, "$tax: $outcome");
+        }
+    }
+    $this->assertTaxed($report->for('income'), '81.3¹', '20%', Collection::MonthlyDeclaration, taxGel: 100);
 });
 
 /* ── Allowances and refunds ── */

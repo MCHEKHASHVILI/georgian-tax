@@ -19,6 +19,7 @@ use GeorgianTax\Ledger\YearToDate;
 /**
  * Income tax as one stage of the engine, and a pipeline of its own:
  *
+ *   AssessGamblingMonth   Art. 80.7, 80.7¹, 309.16   an individual organizer's month
  *   IdentifyTaxpayer      Art. 79    individuals only; companies → profit tax
  *   ResolveSource         Art. 104   Georgian source? foreign → 82.1.ფ / 79.ბ
  *   ApplyExemptions       Art. 82    first matching exemption wins
@@ -44,6 +45,7 @@ final class IncomeTax extends Tax
     protected function stages(): array
     {
         return [
+            Stage\AssessGamblingMonth::class,
             Stage\IdentifyTaxpayer::class,
             Stage\ResolveSource::class => [
                 S\WorkInGeorgia::class,

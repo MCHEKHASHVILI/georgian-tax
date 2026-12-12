@@ -100,7 +100,11 @@ The recipient may file by 1 April for a recalculation on net income (134.3–134
 | Gain on selling any other asset | 20% | Monthly, by the 15th | 81.1, 153.12 |
 | Gift received | 20% | Annual | 80.1, 153.6 |
 | Gift or inheritance from III/IV-order heirs above 150,000 GEL | 20% | Paid over 2 years | 82.1.ი, 153.7 |
-| Gaming-machine hall or online gambling organizer | 20% of bets minus winnings; 5% on foreign players | Monthly | 80.7, 81.3¹, 81.3³, 153.11 |
+| An individual's gaming hall or online gambling month (`CloseGamblingMonth`) | 20% of stakes less winnings paid | Monthly, by the 15th; not in the annual declaration (153.1.ა) | 80.7, 81.3¹, 153.11 |
+| … online gambling, players who are foreign citizens | 5% of stakes less winnings paid | Monthly, by the 15th | 80.7, 81.3³, 153.11 |
+| An individual's online totalizator month | 7% of the month's stakes; winnings not deducted | Monthly, by the 15th, paid then | 309.16 (read over 82.1.ძ, which 309.16 would otherwise leave without effect) |
+| … players who are foreign citizens | 5% of stakes less winnings paid | Monthly, by the 15th | 80.7¹, 81.3³, 153.11 |
+| … winnings exceed stakes | Not taxed for the month | — | 80.7, 80.7¹ |
 | Non-resident individual's property sale gain | 20% on net | Annual | 80.4–80.5 |
 | Non-resident income not withheld | Art. 81 rate | Annual | 153.1.გ |
 
@@ -186,7 +190,6 @@ These are set by acts outside the Code or are periodic, so the engine returns `U
 - FIZ employer salary to residents (153.9, Government resolution)
 - International organizations with diplomatic status paying Georgian citizens (153.8, Minister of Finance)
 - Fixed-tax amounts per object (95³.1.ა, Government resolution)
-- Gaming hall and online gambling organizers' monthly net (80.7)
 - Annual net-income recalculation with deductions (80.1, Chapter XV)
 
 # VAT
@@ -475,7 +478,7 @@ A company, organization or Georgian PE closing a calendar month of one gambling 
 | Online totalizator | 7% of the month's stakes; winnings not deducted | 97.9, 309.16 |
 | Online totalizator, players who are foreign citizens | 5% of stakes less winnings | 97.9³, 98.5 |
 | Winnings exceed stakes | Not taxed for the month | 97.9¹, 97.9³ |
-| An individual organizer | Income tax (not modelled), not profit tax | 96, 80.7, 309.16 |
+| An individual organizer | Income tax, not profit tax (see Self-declared) | 96, 80.7, 80.7¹, 309.16 |
 | A non-resident company without a Georgian PE | Unresolved: 153.10 does not name it | 153.10 |
 | A resident company's dividend out of this profit (`gamblingPart` on the `Pay`) | Not taxed: deemed paid first, and 97.1 sets the part aside | 97.9², 97.1 |
 | The partner's withholding on that dividend, from 2025+ profit (`profitYear`) of a `Status::GamblingOrganizer`'s gaming hall or online gambling | Exempt; an online totalizator's dividend, or one not tagged, is withheld at 5% (130.1) | 130.9 |
