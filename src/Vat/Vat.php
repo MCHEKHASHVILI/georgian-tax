@@ -17,6 +17,7 @@ use GeorgianTax\Vat\Rule as R;
 /**
  * VAT as one stage of the engine, and a pipeline of its own:
  *
+ *   RefundTaxFree         Art. 181.5–7   VAT back to a foreign citizen taking goods out of Georgia
  *   ApportionInput        Art. 177       mixed-use input VAT: the month's credit, the year's correction, fixed assets
  *   IdentifyOperation     Art. 158–160³  a supply, an import, or a deemed supply?
  *   ResolvePlaceOfSupply  Art. 162–162¹  supplied in Georgia?
@@ -43,6 +44,7 @@ final class Vat extends Tax
     protected function stages(): array
     {
         return [
+            Stage\RefundTaxFree::class,
             Stage\ApportionInput::class,
             Stage\IdentifyOperation::class,
             Stage\ResolvePlaceOfSupply::class => [

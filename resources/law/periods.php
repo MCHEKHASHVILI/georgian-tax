@@ -17,6 +17,9 @@ return [
         '82.1.ვ.გ'       => ['article' => '82.1.ვ.გ', 'length' => 2, 'unit' => 'years', 'description' => 'Any other asset, held more than'],
         '82.1.ვ.გ.note'  => ['article' => '82.1.ვ.გ', 'length' => 2, 'unit' => 'years', 'description' => 'Business use ignored once it ended at least'],
     ],
+    'vat.periods' => [
+        '181.6.ბ'        => ['article' => '181.6.ბ', 'length' => 3, 'unit' => 'months', 'description' => "Goods a foreign citizen bought taken out of Georgia within, of the purchase"],
+    ],
     'excise.periods' => [
         '189.8'          => ['article' => '189.8', 'length' => 180, 'unit' => 'days', 'description' => 'A car or motorcycle exported within, of its release'],
     ],

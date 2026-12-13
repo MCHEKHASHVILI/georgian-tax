@@ -27,6 +27,7 @@ return [
     'vat' => [
         'registration'             => ['165.1', ['' => 100_000]],     // taxable turnover over 12 months
         'gift_to_person'           => ['157.ი', ['' => 50]],          // gifts to one person in a year
+        'tax_free_receipt'         => ['181.6.ბ', ['' => 200]],       // a foreign citizen's receipt, without VAT, must exceed
     ],
     'import' => [
         'traveller_food'           => ['199.დ.ა', ['' => 500]],       // food, once a day

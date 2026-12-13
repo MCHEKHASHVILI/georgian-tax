@@ -20,6 +20,7 @@ use GeorgianTax\Domain\Event\Refund;
 use GeorgianTax\Domain\Event\SelfSupply;
 use GeorgianTax\Domain\Event\SelfSupplyReason;
 use GeorgianTax\Domain\Event\Sell;
+use GeorgianTax\Domain\Event\TaxFreeExport;
 use GeorgianTax\Domain\Event\Turnover;
 use GeorgianTax\Domain\Event\WarehousePurchase;
 use GeorgianTax\Domain\Event\WarehouseSource;
@@ -689,6 +690,85 @@ test('a fixed asset refuses impossible figures', function (Closure $make) {
     'a self supply 177.8 does not name' => [fn () => new FixedAsset(Money::GEL(1), true, 2026, SelfSupplyReason::Shortage)],
     'month 0' => [fn () => new CreditFixedAsset(Party::company('x'), 2026, 0, new FixedAsset(Money::GEL(1), true, 2026))],
 ])->throws(InvalidArgumentException::class);
+
+/* ── VAT back to a foreign citizen taking goods out of Georgia (181.5–7) ── */
+
+function taxFree(int $price = 1_000, string $citizenship = 'DE', ?Party $seller = null, string $exported = '2026-12-20', mixed ...$options): TaxFreeExport
+{
+    $tourist = new Party('tourist', PartyKind::Individual, Residency::NonResident, 'DE', $citizenship);
+    $goods = new Asset(AssetType::Other, new DateTimeImmutable('2026-09-01'), Money::GEL(600));
+    $purchase = new Sell($seller ?? Party::company('shop', Status::VatPayer), $tourist, $goods, Money::GEL($price), new DateTimeImmutable('2026-10-30'));
+
+    return new TaxFreeExport($purchase, new DateTimeImmutable($exported), ...$options);
+}
+
+test('a foreign citizen has the VAT charged on the purchase back', function () {
+    $refund = $this->vat(taxFree());
+
+    $this->assertInstanceOf(Levied::class, $refund, (string) $refund);
+    expect($refund->basis()->ref)->toBe('181.5')
+        ->and($refund->amount->minor)->toBe(-18_000)
+        ->and($refund->taxpayer->id)->toBe('tourist')
+        ->and($refund->collection)->toBe(Collection::AtCustoms)
+        ->and($refund->due->format('Y-m-d'))->toBe('2026-12-20')
+        ->and($refund->notes[0])->toBe('180.00 GEL VAT charged on the purchase on 2026-10-30 (168.1): refunded to a citizen of DE taking the goods out of Georgia (181.5).')
+        ->and($refund->notes[2])->toContain('within 3 months of the purchase (last day 2027-01-30, 181.6.ბ)')
+        ->and($refund->notes[3])->toContain('181.7');
+});
+
+test('the receipt\'s VAT is refunded when given', function () {
+    expect($this->vat(taxFree(vatPaid: Money::GEL(175)))->amount->minor)->toBe(-17_500);
+    $this->assertNotTaxable($this->vat(taxFree(vatPaid: Money::GEL(0))), '181.5');
+});
+
+test('a citizen of Georgia or a company gets no refund', function () {
+    $this->assertNotTaxable($this->vat(taxFree(citizenship: 'GE')), '181.5');
+
+    $company = Party::company('foreign-co');
+    $purchase = new Sell(Party::company('shop', Status::VatPayer), $company, new Asset(AssetType::Other, new DateTimeImmutable('2026-09-01'), Money::GEL(600)), Money::GEL(1_000), new DateTimeImmutable('2026-10-30'));
+    $outcome = $this->vat(new TaxFreeExport($purchase, new DateTimeImmutable('2026-12-20')));
+
+    $this->assertNotTaxable($outcome, '181.5');
+    expect($outcome->reason)->toContain('a person');
+});
+
+test('only a special receipt of an authorized seller, and not goods on the Minister\'s list', function () {
+    $this->assertNotTaxable($this->vat(taxFree(specialReceipt: false)), '181.6.ა');
+    $this->assertNotTaxable($this->vat(taxFree(excludedByMinister: true)), '181.7');
+});
+
+test('the goods leave within 3 months, counted to the same day of the last month', function () {
+    expect($this->vat(taxFree(exported: '2027-01-30')))->toBeInstanceOf(Levied::class);
+
+    $late = $this->vat(taxFree(exported: '2027-01-31'));
+    $this->assertNotTaxable($late, '181.6.ბ');
+    expect($late->reason)->toContain('after the last day 2027-01-30 — 3 months from the purchase on 2026-10-30');
+});
+
+test('the receipt must be worth more than 200 GEL without VAT', function () {
+    $this->assertNotTaxable($this->vat(taxFree(price: 200)), '181.6.ბ');
+    expect($this->vat(taxFree(price: 201))->amount->minor)->toBe(-3_618);
+});
+
+test('nothing is refunded when no VAT was charged on the purchase', function () {
+    $outcome = $this->vat(taxFree(seller: Party::company('small-shop')));
+
+    $this->assertNotTaxable($outcome, '181.5');
+    expect($outcome->reason)->toContain('(165.1)');
+});
+
+test('goods cannot leave before they were bought', function () {
+    taxFree(exported: '2026-10-29');
+})->throws(InvalidArgumentException::class, 'before they were bought');
+
+test('only VAT answers a tax-free export', function () {
+    $report = $this->taxEngine()->process(taxFree());
+
+    expect($report->for('vat'))->toBeInstanceOf(Levied::class);
+    foreach (['income', 'profit', 'excise', 'import', 'property'] as $tax) {
+        expect($report->for($tax))->toBeInstanceOf(NotTaxable::class);
+    }
+});
 
 /* ── Engine, refunds, traceability ── */
 

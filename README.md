@@ -161,7 +161,7 @@ Georgia's law lives in `mchekhashvili/tax-legislation`'s tables, per country, wi
 | Tax types | The six taxes of Art. 6.5–6.6, with their engine classes |
 | Rates | Every rate in `resources/law/rates.php`, plus the 204.2 and 204.3 land rates |
 | Thresholds | Every amount the engine draws a line at (`resources/law/thresholds.php`): VAT registration, gift and heir limits, small business, agricultural, pension, lottery, the 82.2 personal allowances, the 199.დ import relief limits, family income |
-| Tables | The excise table (188.1) and the figures its rules apply (`excise.188.cars`, `excise.188.1.motorcycles`, `excise.188.1.tobacco`, `excise.188¹.1`, `excise.188.3`), import tax lists (197.1–197.3, 199.პ), land rates by municipality (204.1), the caps on the councils' rates (`property.caps`: 202.1, 202.3, 202.3¹, 202.5, 204.1.დ, 204.2.ბ), the periods the engine counts (`income.periods`: 82.1.ვ.ა–გ and ვ.გ's note; `excise.periods`: 189.8; `import.periods`: 198.3; `property.periods`: 205.10¹) |
+| Tables | The excise table (188.1) and the figures its rules apply (`excise.188.cars`, `excise.188.1.motorcycles`, `excise.188.1.tobacco`, `excise.188¹.1`, `excise.188.3`), import tax lists (197.1–197.3, 199.პ), land rates by municipality (204.1), the caps on the councils' rates (`property.caps`: 202.1, 202.3, 202.3¹, 202.5, 204.1.დ, 204.2.ბ), the periods the engine counts (`income.periods`: 82.1.ვ.ა–გ and ვ.გ's note; `vat.periods`: 181.6.ბ; `excise.periods`: 189.8; `import.periods`: 198.3; `property.periods`: 205.10¹) |
 | Exemptions | Each of the 244 exemptions the engine applies (`resources/law/exemptions.php`, generated from the code); their conditions stay in code |
 
 Start dates are left open, meaning in force since before the recorded history. Past taxes and earlier values are added through tax-legislation's forms (`RecordTaxType`, `AmendLaw`, `RepealLaw`, `AbolishTaxType`). Each is saved as a draft and takes effect once approved (`ApproveDraft`); every change logs a revision with its editor, reason and source.
@@ -188,6 +188,7 @@ src/
     Property/     PropertyItem, PropertyKind, PropertyExemption
     Event/        the verbs: Pay, Sell, Gift, Inherit, Import, TemporaryAdmission, SelfSupply,
                   Refund, Expense, NonMarketDeal, OwnProperty, AcquireForMaturing, ReexportVehicle,
+                  TaxFreeExport,
                   CloseYear, CloseGamblingMonth (with GamblingActivity),
                   CloseNonResidentYear (with NonResidentIncome), ApportionInputVat,
                   CorrectApportionment (with Turnover),
@@ -322,6 +323,19 @@ new Sell($trader, $importer, $goods, Money::GEL(12_000), $today,
 
 The `Import` pays its VAT at customs on the import amount, as any import; the `Sell` has the buyer reverse-charge the rest (161.2.გ): the positive difference of the purchase price over the import amount when neither the import nor the supply is exempt (161.3.გ.ა, დ.ა — here 18% of 1,500), the whole purchase price when the import is exempt under 173 but the supply is not (161.3.გ.ბ, დ.ბ). When the supply is exempt (170–172, by the `Import`'s `goods`), nothing is reverse-charged (161.6.ა) and a taxed import pays at customs only (164¹.4–5.გ); the customs warehouse's own exemption (172.4.რ) excepts this case. The import amount is read as the import's taxable amount (164¹.1–2), so give its `dutiesAndFees` (zero if none): without them the outcome is Unresolved. A registered buyer charges it too and credits it; a FIZ seller must have `Status::FreeIndustrialZone`. The day of payment is the Minister of Finance's order's (161.4), not modelled: the outcome's due date is the 15th of the next month.
 
+A citizen of a foreign country taking goods bought in Georgia out of the country has the VAT paid on them back (181.5): a `TaxFreeExport` holds the purchase the receipt records, a `Sell` to the shopper, and the day the goods left:
+
+```php
+$tourist = new Party('anna', PartyKind::Individual, Residency::NonResident, country: 'DE', citizenship: 'DE');
+
+new TaxFreeExport(
+    purchase:   new Sell($shop, $tourist, $goods, Money::GEL(1_000), $today),
+    exportedOn: new DateTimeImmutable('2026-12-20'),
+);
+```
+
+VAT assesses the purchase as it was on its day and answers with the refund of what it charged (here 180 GEL), or of `vatPaid:` when the receipt's VAT is given: a negative `Levied` for the shopper, dated the day the goods left. 181.6 sets the conditions: a special receipt issued by an authorized seller (`specialReceipt: false` if not: no refund), the goods taken out within 3 months of the purchase (to the same day of the third month, 3.4), and the receipt's goods worth more than 200 GEL without VAT (the `Sell`'s price). A citizen of Georgia (`citizenship: 'GE'`, the default) or a company gets nothing. The criteria for an authorized seller, the goods left out and the refund's procedure are the Minister of Finance's (181.7), not in `docs/law`: flag goods on the Minister's list with `excludedByMinister: true`.
+
 ## What the engine does not decide
 
 It returns `Unresolved`, with the citation, where the Code hands the rule to another act:
@@ -334,7 +348,6 @@ Outside the per-event model:
 - fixed-tax amounts per object (95³.1.ა);
 - the annual recalculation with deductions (Chapter XV);
 - the monthly netting of output against input VAT (`creditableBy` says who may credit, not how much); mixed-use input VAT is apportioned (177.1–4, 177.7), but the input VAT and turnover are the caller's figures, fixed assets in mixed use are spread over their 10 or 5 years (177.5–6, 177.8) from the caller's yearly turnover, and the credit on registration, deregistration or a fixed asset's supply (177.10, on the Minister's terms) is not modelled;
-- tax-free refunds to foreign shoppers (181.5);
 - a free-industrial-zone company's 4% on goods it supplies to, or buys from, a person registered under Georgian law (25.2–4), a payment the Code does not count among its taxes;
 - banks' and lenders' gross income and deductions (97.12, Chapters XIV–XV): `CloseYear` takes them, and the losses still carried (121.4), from the caller;
 - a non-resident company's year of property sales (97.5–6) or rent from non-agents (97.11): `CloseNonResidentYear` takes the part (`NonResidentIncome::PropertySales` or `::Rent`, one event each), the year's Georgian-source gross income and deductions under it, and the losses still carried (121.4), from the caller. The rent itself is no longer charged 10% under 134.1.ე when the payer is not a tax agent (since 2026-11-28), nor is a non-resident company's `Sell` (since 2026-12-03; it was charged 10% of the gain under 134.1.ე) — behaviour changes for callers who relied on them. A sale whose proceeds a broker pays out (154.1.ლ) is left at 134.1.ე for now. `CloseRentalYear` (2026-11-28) is now `CloseNonResidentYear` with `NonResidentIncome::Rent` as its third argument;
@@ -360,7 +373,7 @@ Where an amount needs something only the caller knows — a retail price for cig
 
 `resources/law/rates.php` maps each article to `[effective-from => percent]`. The percents match the 30/09/2026 consolidation. The dates are not historic, so check the rate history before assessing pre-2026 events.
 
-`resources/law/excise.php` (188.1 table), `excise_rules.php` (the figures the excise rules apply: cars 188.9–17, motorcycles and tobacco 188.1 and 188.1¹, alcohol 188¹.1, calls 188.3), `import.php` (197 lists and 199.პ) `property.php` (204 land rates by municipality, and the caps on the councils' rates) and `periods.php` (the lengths of time the engine counts: the 82.1.ვ holding periods, the 180 days of 189.8 and 198.3, the 15 days of 205.10¹) hold the tables; `thresholds.php` the amounts the law draws lines at. Override any of them through `config('georgian-tax.law')`.
+`resources/law/excise.php` (188.1 table), `excise_rules.php` (the figures the excise rules apply: cars 188.9–17, motorcycles and tobacco 188.1 and 188.1¹, alcohol 188¹.1, calls 188.3), `import.php` (197 lists and 199.პ) `property.php` (204 land rates by municipality, and the caps on the councils' rates) and `periods.php` (the lengths of time the engine counts: the 82.1.ვ holding periods, the 3 months of 181.6.ბ, the 180 days of 189.8 and 198.3, the 15 days of 205.10¹) hold the tables; `thresholds.php` the amounts the law draws lines at. Override any of them through `config('georgian-tax.law')`.
 
 ## Tests
 

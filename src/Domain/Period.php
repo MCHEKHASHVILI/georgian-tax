@@ -35,10 +35,24 @@ final readonly class Period implements Stringable
         return new self((int) $row['length'], (string) $row['unit']);
     }
 
-    /** The day this period after `$from` — the period counted from the next day (3.2). */
+    /**
+     * The day this period after `$from` — the period counted from the next day (3.2). A period in
+     * months or years ends on the corresponding day of its last month (3.3–3.4); where that month
+     * has no such day (3 months from 30 November), on the month's last day, as the period may not
+     * run into the next month.
+     */
     public function after(DateTimeImmutable $from): DateTimeImmutable
     {
-        return $from->setTime(0, 0)->modify("+$this");
+        $from = $from->setTime(0, 0);
+
+        if ($this->unit === 'days') {
+            return $from->modify("+$this");
+        }
+
+        $months = $this->unit === 'years' ? 12 * $this->length : $this->length;
+        $month = $from->modify('first day of this month')->modify("+$months months");
+
+        return $month->setDate((int) $month->format('Y'), (int) $month->format('n'), min((int) $from->format('j'), (int) $month->format('t')));
     }
 
     /** "180 calendar days", "6 months", "1 year" — as the Code says it. */

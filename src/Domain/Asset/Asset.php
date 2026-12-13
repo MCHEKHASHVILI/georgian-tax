@@ -25,10 +25,17 @@ final readonly class Asset
         public ?DateTimeImmutable $businessUseEndedAt = null,
     ) {}
 
-    /** @param string|Period $period e.g. '2 years', or the Code's period */
+    /**
+     * The Code's period ends on the same day of its last month, or that month's last day (3.3–3.4,
+     * `Period::after()`): a car registered on 31 August has held 6 months on 28 February.
+     *
+     * @param string|Period $period e.g. '2 years', or the Code's period
+     */
     public function heldLongerThan(string|Period $period, DateTimeImmutable $on): bool
     {
-        return $this->acquiredAt->modify("+$period") < $on;
+        return $period instanceof Period
+            ? $period->after($this->acquiredAt) < $on
+            : $this->acquiredAt->modify("+$period") < $on;
     }
 
     /**

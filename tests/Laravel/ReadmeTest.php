@@ -11,6 +11,7 @@ use GeorgianTax\Domain\Event\Import;
 use GeorgianTax\Domain\Event\OwnProperty;
 use GeorgianTax\Domain\Event\Pay;
 use GeorgianTax\Domain\Event\Sell;
+use GeorgianTax\Domain\Event\TaxFreeExport;
 use GeorgianTax\Domain\Event\TemporaryAdmission;
 use GeorgianTax\Domain\Event\WarehousePurchase;
 use GeorgianTax\Domain\Event\WarehouseSource;
@@ -18,6 +19,8 @@ use GeorgianTax\Domain\Goods\Commodity;
 use GeorgianTax\Domain\Income\IncomeKind;
 use GeorgianTax\Domain\Income\Place;
 use GeorgianTax\Domain\Party\Party;
+use GeorgianTax\Domain\Party\PartyKind;
+use GeorgianTax\Domain\Party\Residency;
 use GeorgianTax\Domain\Party\Status;
 use GeorgianTax\Domain\Property\PropertyItem;
 use GeorgianTax\Domain\Property\PropertyKind;
@@ -118,4 +121,18 @@ it('reverse-charges goods bought in a customs warehouse as the README says', fun
 
     expect((string) $report->for('vat'))->toBe('Art. 161.1.გ — Reverse charge: 18% of 1500.00 GEL = 270.00 GEL, reverse-charged by importer, due 2026-11-15')
         ->and((string) GeorgianTax::process($release)->for('vat'))->toContain('18% of 10500.00 GEL = 1890.00 GEL');
+});
+
+it('refunds a foreign shopper\'s VAT as the README says', function () {
+    $goods = new Asset(AssetType::Other, new DateTimeImmutable('2026-09-01'), Money::GEL(600));
+    $today = new DateTimeImmutable('2026-10-30');
+    $shop = Party::company('shop', Status::VatPayer);
+    $tourist = new Party('anna', PartyKind::Individual, Residency::NonResident, country: 'DE', citizenship: 'DE');
+
+    $report = GeorgianTax::process(new TaxFreeExport(
+        purchase:   new Sell($shop, $tourist, $goods, Money::GEL(1_000), $today),
+        exportedOn: new DateTimeImmutable('2026-12-20'),
+    ));
+
+    expect((string) $report->for('vat'))->toBe('Art. 181.5 — VAT refund to a foreign citizen on goods taken out of Georgia: 1 receipt × -180.00 GEL = -180.00 GEL, paid by anna, due 2026-12-20');
 });

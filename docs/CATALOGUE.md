@@ -417,7 +417,17 @@ Only a registered VAT payer credits input VAT (174.3), and only against a tax in
 
 Mixed use is its own pair of events: `ApportionInputVat` (a month's input VAT on goods and services used for both kinds of operation, with the month's `Turnover` or last year's) answers with the month's credit, and `CorrectApportionment` (the year's input VAT, what was credited of it, the year's `Turnover`) with the year-end difference — each a `Levied` in the month's declaration, negative for a credit. The turnover is the caller's, without the 177.3 items and with 163.2's (177.9). The percentage is not rounded. A fixed asset in mixed use has its own pair: `CreditFixedAsset` (the month, the `FixedAsset` — its VAT, whether real estate, the year put into use, and the 160.3.ბ / 160¹.2.ბ self-supply its VAT came from, if any — and last year's `Turnover`) answers with the first period's credit, all or nothing; `CloseFixedAssetYear` (the year, the asset, the year's `Turnover`, whether it was credited in full) with the year's tenth or fifth given back (177.5.ა, positive) or credited (177.5.ბ, negative), or NotTaxable outside its years (177.6). In a year under 5% without credit the year's part is taken in full (177.7) — a provisional reading, asked of the owner. Not modelled: the credit on registration, deregistration or a fixed asset's supply (177.10).
 
-Refunds: excess credit is refunded (181.1). Foreign citizens get VAT back on goods over 200 GEL per receipt taken out within 3 months (181.5–181.6).
+## Refunds (Art. 181)
+
+Excess credit is refunded (181.1, 63), outside the per-event engine.
+
+| A citizen of a foreign country taking goods bought in Georgia out of the country (`TaxFreeExport`) | Article |
+|---|---|
+| The VAT charged on the purchase (or the receipt's, `vatPaid`) refunded: a negative `Levied` for the shopper, dated the day the goods left | 181.5 |
+| Only on a special receipt issued by an authorized seller | 181.6.ა |
+| Only if the goods leave within 3 months of the purchase (period `181.6.ბ`, `vat.periods`; to the same day of the last month, 3.4) and the receipt's goods are worth more than 200 GEL without VAT (threshold `tax_free_receipt`) | 181.6.ბ |
+| Not a citizen of Georgia, nor a company | 181.5 |
+| Goods on the Minister of Finance's list are left out (`excludedByMinister`); the seller's criteria and the procedure are the Minister's too, not in `docs/law` | 181.7 |
 
 # Profit tax
 
