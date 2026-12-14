@@ -30,6 +30,8 @@ use Mchekhashvili\Money\Money;
  * agent under 134.1.ე is taxed there. `$lossesCarried` is an earlier year's excess of deductions over
  * gross income still within its 5-year term (121.4, a legal person's) or 10 years chosen under 122;
  * which years are still open, and how they are shared between two events of one year, is for the caller.
+ * `$currentPayments` are the 155.1 instalments paid during the year, credited against its tax (155.6);
+ * with both parts, give them on one of the two events.
  *
  * It creates no income, so the other taxes pass it by.
  */
@@ -46,8 +48,10 @@ final readonly class CloseNonResidentYear implements TaxableEvent
         public Money $deductions,
         /** Earlier years' losses still carried forward (121.4, 122). */
         public ?Money $lossesCarried = null,
+        /** Current payments made for the year (155.1, 155.6). */
+        public ?Money $currentPayments = null,
     ) {
-        foreach (['grossIncome' => $grossIncome, 'deductions' => $deductions, 'lossesCarried' => $lossesCarried] as $name => $amount) {
+        foreach (['grossIncome' => $grossIncome, 'deductions' => $deductions, 'lossesCarried' => $lossesCarried, 'currentPayments' => $currentPayments] as $name => $amount) {
             if ($amount?->isNegative()) {
                 throw new InvalidArgumentException("A year's $name cannot be negative.");
             }
@@ -57,6 +61,11 @@ final readonly class CloseNonResidentYear implements TaxableEvent
     public function losses(): Money
     {
         return $this->lossesCarried ?? Money::zero($this->grossIncome->currency);
+    }
+
+    public function paid(): Money
+    {
+        return $this->currentPayments ?? Money::zero($this->grossIncome->currency);
     }
 
     public function recipient(): Party { return $this->company; }

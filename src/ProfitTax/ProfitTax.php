@@ -17,6 +17,7 @@ use GeorgianTax\ProfitTax\Rule as R;
 /**
  * Profit tax as one stage of the engine, and a pipeline of its own:
  *
+ *   CurrentPayment    Art. 155           a quarter of last year's tax, by 15 May, July, September and December
  *   AssessYear        Art. 97.12, 98.4   a bank or lender closing its year: 20% of the year's profit
  *   AssessGamblingMonth  Art. 97.9–9³, 98.5–6, 309.16   a gambling organizer closing its month
  *   AssessNonResidentYear  Art. 97.5, 97.11, 98.1   a non-resident company closing its year of property sales or rent from non-agents
@@ -43,6 +44,7 @@ final class ProfitTax extends Tax
     protected function stages(): array
     {
         return [
+            Stage\CurrentPayment::class,
             Stage\AssessYear::class,
             Stage\AssessGamblingMonth::class,
             Stage\AssessNonResidentYear::class,

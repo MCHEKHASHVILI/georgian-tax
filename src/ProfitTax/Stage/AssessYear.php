@@ -32,8 +32,10 @@ use OutOfBoundsException;
  * its object was the same (309.95), but the rate then is not in the Code's current text, and the
  * law's first recorded value is open-ended in the database. A year with no rate in force is too.
  *
+ * The next year's current payments are their own event (`PayProfitInstalment`, 155.1–5).
+ *
  * Not modelled: computing gross income and deductions, which years' losses are still open (121.4,
- * 122), the next year's current payments (155.1–5), a period ending with liquidation (153.3), and
+ * 122), a period ending with liquidation (153.3), and
  * insurers' years before 2024 (309.95¹).
  */
 #[Article('97.12', 'Profit tax object of banks and lenders')]

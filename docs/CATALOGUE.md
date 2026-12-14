@@ -459,7 +459,7 @@ A bank, credit union, microfinance organization or lender (`Status::CreditInstit
 | A year before 2023 — the same object, at a rate the current text does not give | Unresolved | 309.94–95 |
 | Any other company closing its year | Not taxed on the year | 97.1 |
 
-Not modelled: computing gross income and deductions; which years' losses are still open (121.4, 122); the next year's current payments (155.1–5); a period ending with liquidation (153.3); insurers before 2024 (309.95¹).
+Not modelled: computing gross income and deductions; which years' losses are still open (121.4, 122); a period ending with liquidation (153.3); insurers before 2024 (309.95¹).
 
 ## A non-resident's property sales and rent from non-agents: the year (Art. 97.5–6, 97.11, 98.1)
 
@@ -470,12 +470,28 @@ A non-resident company without a Georgian PE closing a calendar year in which it
 | Gross income less deductions, less losses still carried | 15%, not grossed up (97.10 names 97.1–3), declared and paid by 1 April of the next year | 97.5 or 97.11, 98.1, 153.1.გ |
 | Losses carried from earlier years | Set against the year's profit; what is left stays carried | 121.4 |
 | Deductions exceed gross income | Not taxed; the excess is carried forward for 5 years (10 under 122) | 121.4 |
+| Current payments made in the year | Credited against the year's tax; the notes show what is left or overpaid | 155.6 |
 | A resident company, a Georgian PE, an organization or an individual | Not taxed on the year | 97.5 or 97.11 |
 | The same rent paid by a tax agent | Withheld at 10% (income tax) | 134.1.ე |
 | A non-resident organization's sale | Withheld at 10% (income tax): 97.5 names an enterprise | 134.1.ე |
 | Securities sold through a broker, who pays out the proceeds | Left at 10% (income tax) for now | 134.1.ე, 154.1.ლ |
 
 Not modelled: computing gross income and deductions; which of the year's Georgian-source income 97.11 reaches beyond that rent; which years' losses are still open (121.4, 122), and how they are shared between a year's two events; when 97.5 and 97.11 began (the rate is 98.1's).
+
+## Current payments of profit tax (Art. 155)
+
+A company whose profit tax object is the calendar year — a bank or lender (97.12), or a non-resident company without a Georgian PE on its property sales or rent from non-agents (97.5, 97.11) — pays four current payments in the year, on account of the year's tax (155.1). Each is the `PayProfitInstalment` event: the year, which payment (1–4), and last year's annual profit tax — the caller's figure. The year's `CloseYear` or `CloseNonResidentYear` credits what was paid (`currentPayments`, 155.6).
+
+| Case | Current payment | Article |
+|---|---|---|
+| Ordinary year | 25% (rate `155.1`) of last year's annual tax, by 15 May, 15 July, 15 September and 15 December | 155.1.ა–დ |
+| No profit tax last year | None | 155.2 |
+| Year's expected taxable profit at least 50% (rate `155.3`) below last year's, tax authority told before the payment fell due | Reduced to the amount the company chooses, or nothing; one notice serves the later payments | 155.3 |
+| Rate changed from the previous period | 25% of last year's taxable profit at the year's rate (the caller's figure) | 155.5 |
+| Any other company (taxed on what it pays out), a gambling organizer's month | None | 155.1 |
+| An individual or individual entrepreneur | Not profit tax | 96 |
+
+"Before the payment fell due" reads 155.3's "ვადის დადგომამდე" as a day before the due day. Not modelled: 155.4's interest when the year does not bear the 50% fall out (the notes name it); 155.7's enforcement; an individual entrepreneur's current payments of income tax (155.1), as the engine keeps no entrepreneur's year; 155.2's second case, a micro business or fixed taxpayer status ended during the year, which reaches individuals only.
 
 ## Gambling organizers: the month (Art. 97.9–9³, 98.5–6, 309.16)
 

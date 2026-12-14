@@ -40,7 +40,7 @@ return [
     '134.1.ე'   => ['2011-01-01' => 10],   // other Georgian-source income
     '134.1¹'    => ['2011-01-01' => 15],   // payee in a preferential-tax country
 
-    // Profit tax — Art. 98, 23
+    // Profit tax — Art. 98, 23, 155
     '98.1'      => ['2017-01-01' => 15],   // distributed profit and other outflows
     '98.4'      => ['2023-01-01' => 20],   // banks and lenders, on annual profit
     '98.5'      => ['2017-01-01' => 5],    // online gambling and totalizators: the part from foreign players
@@ -50,6 +50,8 @@ return [
     '98³.3.ა'   => ['2017-01-01' => 10],   // charity donations: free up to this share of last year's net profit
     '98⁴.2'     => ['2017-01-01' => 1],    // representation costs: free up to this share of last year's revenue
     '98⁴.3'     => ['2017-01-01' => 1],    // … in the founding year, of the year's own costs
+    '155.1'     => ['2011-01-01' => 25],   // each of the four current payments: this share of last year's annual tax
+    '155.3'     => ['2011-01-01' => 50],   // current payments may be reduced when the year's expected taxable profit falls by at least this share
 
     // VAT — Art. 166, 177
     '166'       => ['2011-01-01' => 18],

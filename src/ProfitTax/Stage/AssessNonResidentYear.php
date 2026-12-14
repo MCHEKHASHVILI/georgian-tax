@@ -28,7 +28,8 @@ use OutOfBoundsException;
  *
  * Earlier years' losses still carried are set against the profit (121.4, a legal person's); a year
  * whose deductions exceed its gross income adds the excess to them, and is not taxed. The tax is
- * declared, and paid, for the calendar year by 1 April of the next (153.1.გ, 62.2).
+ * declared, and paid, for the calendar year by 1 April of the next (153.1.გ, 62.2); the current
+ * payments made in the year are credited against it (155.6), which the notes show.
  *
  * The rate is the rate `98.1` in force on 31 December of the year; none in force is Unresolved.
  * 97.5 and 97.11 name a non-resident enterprise (საწარმო): a resident company or a Georgian PE is taxed
@@ -99,10 +100,19 @@ final class AssessNonResidentYear implements Stage
         }
 
         $notes[] = 'Not grossed up: 97.10 is for 97.1–3. Declared by 1 April of the next year (153.1.გ).';
+        $tax = $profit->percent($rate->percent);
+        $due = Deadline::of(Collection::AnnualDeclaration, $yearEnd);
+        $paid = $event->paid();
+
+        if ($paid->isPositive()) {
+            $left = $tax->minus($paid);
+            $notes[] = "Current payments of $paid credited (155.6): "
+                . ($left->isNegative() ? "{$left->negated()} overpaid." : "$left left to pay by {$due->format('Y-m-d')}.");
+        }
 
         return new Taxable(
-            Outflow::TAX, $cite, $company, $profit, $rate, $profit->percent($rate->percent),
-            Collection::AnnualDeclaration, null, Deadline::of(Collection::AnnualDeclaration, $yearEnd), $notes, countsAsTurnover: false,
+            Outflow::TAX, $cite, $company, $profit, $rate, $tax,
+            Collection::AnnualDeclaration, null, $due, $notes, countsAsTurnover: false,
         );
     }
 

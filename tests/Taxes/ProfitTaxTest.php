@@ -14,6 +14,7 @@ use GeorgianTax\Domain\Event\Gift;
 use GeorgianTax\Domain\Event\NonMarketDeal;
 use GeorgianTax\Domain\Event\NonResidentIncome as NR;
 use GeorgianTax\Domain\Event\Pay;
+use GeorgianTax\Domain\Event\PayProfitInstalment;
 use GeorgianTax\Domain\Event\SelfSupply;
 use GeorgianTax\Domain\Event\SelfSupplyReason;
 use GeorgianTax\Domain\Event\Sell;
@@ -24,6 +25,7 @@ use GeorgianTax\Domain\Party\PartyKind;
 use GeorgianTax\Domain\Party\Residency;
 use GeorgianTax\Domain\Party\Status;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Collection;
+use Mchekhashvili\TaxLegislation\Engine\Outcome\Levied;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\NotTaxable;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Unresolved;
 use Mchekhashvili\TaxLegislation\Law\Article;
@@ -258,6 +260,112 @@ test('no other tax is charged on a closed year', function () {
 test('a closed years figures cannot be negative', function () {
     new CloseYear(Party::company('bank', Status::CreditInstitution), 2026, Money::GEL(1_000), Money::GEL(-1));
 })->throws(InvalidArgumentException::class);
+
+/* ── Current payments (Art. 155) ── */
+
+test('a bank pays a quarter of last years tax by the 15th of May, July, September and December', function () {
+    $bank = Party::company('bank', Status::CreditInstitution);
+
+    foreach ([1 => '2026-05-15', 2 => '2026-07-15', 3 => '2026-09-15', 4 => '2026-12-15'] as $n => $day) {
+        $payment = $this->profit(new PayProfitInstalment($bank, 2026, $n, Money::GEL(400_000)));
+
+        expect($payment)->toBeInstanceOf(Levied::class, (string) $payment)
+            ->and($payment->basis()->ref)->toBe('155.1')
+            ->and($payment->amount->minor)->toBe(10_000_000) // 25% of 400,000
+            ->and($payment->due->format('Y-m-d'))->toBe($day) // 155.1.ა–დ
+            ->and($payment->collection)->toBe(Collection::AnnualDeclaration)
+            ->and($payment->taxpayer)->toBe($bank);
+    }
+
+    expect(implode(' ', $payment->notes))->toContain('credited against it (155.6)')->toContain('1 April 2027');
+});
+
+test('a non-resident company taxed on its year makes current payments too', function () {
+    $payment = $this->profit(new PayProfitInstalment(Party::foreignCompany('landlord', 'DE'), 2026, 2, Money::GEL(1_000)));
+
+    expect($payment)->toBeInstanceOf(Levied::class, (string) $payment)
+        ->and($payment->amount->minor)->toBe(25_000)
+        ->and(implode(' ', $payment->notes))->toContain('(97.5, 97.11)');
+});
+
+test('a company taxed on what it pays out makes no current payment, nor an individual', function () {
+    $this->assertNotTaxable($this->profit(new PayProfitInstalment($this->company, 2026, 1, Money::GEL(1_000))), '155.1');
+    $this->assertNotTaxable($this->profit(new PayProfitInstalment(Party::company('hall', Status::GamblingOrganizer), 2026, 1, Money::GEL(1_000))), '155.1');
+    $this->assertNotTaxable($this->profit(new PayProfitInstalment(Party::person('gia')->withKind(PartyKind::IndividualEntrepreneur), 2026, 1, Money::GEL(1_000))), '96');
+});
+
+test('no profit tax last year means no current payments', function () {
+    $this->assertNotTaxable($this->profit(new PayProfitInstalment(Party::company('bank', Status::CreditInstitution), 2026, 1, Money::GEL(0))), '155.2');
+});
+
+test('an expected fall of half the profit, told before the due day, lets the bank pay nothing', function () {
+    $bank = Party::company('bank', Status::CreditInstitution);
+    $event = fn (string $told, int $expected = 1_000_000) => new PayProfitInstalment($bank, 2026, 1, Money::GEL(400_000),
+        lastYearProfit: Money::GEL(2_000_000), expectedProfit: Money::GEL($expected), notifiedOn: new DateTimeImmutable($told));
+
+    $this->assertNotTaxable($this->profit($event('2026-05-14')), '155.3');
+
+    $onTheDay = $this->profit($event('2026-05-15')); // not before the term arrived
+    expect($onTheDay)->toBeInstanceOf(Levied::class)
+        ->and($onTheDay->basis()->ref)->toBe('155.1')
+        ->and(implode(' ', $onTheDay->notes))->toContain('not before the payment fell due');
+
+    $lessThanHalf = $this->profit($event('2026-05-01', 1_000_001));
+    expect($lessThanHalf->amount->minor)->toBe(10_000_000)
+        ->and(implode(' ', $lessThanHalf->notes))->toContain('not at least 50% below');
+});
+
+test('one notice serves the later payments, and the bank may pay the amount it chose', function () {
+    $bank = Party::company('bank', Status::CreditInstitution);
+    $event = new PayProfitInstalment($bank, 2026, 3, Money::GEL(400_000), Money::GEL(2_000_000), Money::GEL(600_000),
+        new DateTimeImmutable('2026-05-10'), reducedTo: Money::GEL(30_000));
+
+    $payment = $this->profit($event);
+
+    expect($payment)->toBeInstanceOf(Levied::class)
+        ->and($payment->basis()->ref)->toBe('155.3')
+        ->and($payment->amount->minor)->toBe(3_000_000)
+        ->and($payment->due->format('Y-m-d'))->toBe('2026-09-15')
+        ->and(implode(' ', $payment->notes))->toContain('(155.4)');
+
+    $more = $this->profit(new PayProfitInstalment($bank, 2026, 3, Money::GEL(400_000), Money::GEL(2_000_000), Money::GEL(600_000),
+        new DateTimeImmutable('2026-05-10'), reducedTo: Money::GEL(100_001)));
+    expect($more->basis()->ref)->toBe('155.1')
+        ->and($more->amount->minor)->toBe(10_000_000);
+});
+
+test('with the rate changed, the payment may be a quarter of last years profit at this years rate', function () {
+    $payment = $this->profit(new PayProfitInstalment(Party::company('bank', Status::CreditInstitution), 2026, 4, Money::GEL(400_000), atCurrentRate: Money::GEL(300_000)));
+
+    expect($payment->basis()->ref)->toBe('155.5')
+        ->and($payment->amount->minor)->toBe(7_500_000);
+});
+
+test('no other tax is charged on a current payment of profit tax', function () {
+    $report = $this->taxEngine()->process(new PayProfitInstalment(Party::company('bank', Status::CreditInstitution), 2026, 1, Money::GEL(1_000)));
+
+    foreach ($report->outcomes as $tax => $outcome) {
+        if ($tax !== 'profit') {
+            expect($outcome)->toBeInstanceOf(NotTaxable::class, "$tax: $outcome");
+        }
+    }
+    expect($report->totalTax()->minor)->toBe(25_000);
+});
+
+test('a non-resident companys year credits its current payments', function () {
+    $outcome = $this->profit(new CloseNonResidentYear(Party::foreignCompany('landlord', 'DE'), 2026, NR::Rent, Money::GEL(10_000), Money::GEL(2_000), currentPayments: Money::GEL(1_000)));
+
+    $this->assertTaxed($outcome, '98.1', '15%', base: 8_000, tax: 1_200);
+    expect(implode(' ', $outcome->notes))->toContain('200.00 GEL left to pay by 2027-04-01');
+});
+
+test('a year has four current payments, and the 155.3 profits come in pairs', function () {
+    $bank = Party::company('bank', Status::CreditInstitution);
+
+    expect(fn () => new PayProfitInstalment($bank, 2026, 5, Money::GEL(1_000)))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new PayProfitInstalment($bank, 2026, 1, Money::GEL(-1)))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new PayProfitInstalment($bank, 2026, 1, Money::GEL(1_000), expectedProfit: Money::GEL(10)))->toThrow(InvalidArgumentException::class);
+});
 
 /* ── Gambling organizers: the month (Art. 97.9–9³, 98.5–6, 309.16) ── */
 
