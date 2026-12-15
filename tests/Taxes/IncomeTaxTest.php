@@ -378,6 +378,18 @@ test('an individuals online totalizator pays seven percent of its stakes, five o
     expect(implode(' ', $foreign->notes))->toContain('foreign citizens')->toContain('(80.7¹)');
 });
 
+test('81.3¹ as it now reads begins on 1 January 2025, so an individuals earlier gaming hall month is unresolved', function () {
+    $owner = Party::person('nika');
+
+    $this->assertTaxed($this->income(new CloseGamblingMonth($owner, 2025, 1, G::GamingHall, Money::GEL(10_000), Money::GEL(5_000))), '81.3¹', '20%', Collection::MonthlyDeclaration, taxGel: 1_000);
+
+    $before = $this->income(new CloseGamblingMonth($owner, 2024, 12, G::GamingHall, Money::GEL(10_000), Money::GEL(5_000)));
+    expect($before)->toBeInstanceOf(Unresolved::class) // replaced by Law №134-Iმს-XIმპ of 13.12.2024 from 1 January 2025; the earlier text is not recorded
+        ->and($before->basis()->ref)->toBe('81.3¹');
+
+    $this->assertTaxed($this->income(new CloseGamblingMonth($owner, 2024, 12, G::OnlineGambling, Money::GEL(10_000), Money::GEL(5_000), foreignPlayers: true)), '81.3³', '5%', Collection::MonthlyDeclaration, taxGel: 250);
+});
+
 test('an individuals month whose winnings exceed its stakes is not taxed', function () {
     $outcome = $this->income(new CloseGamblingMonth(Party::person('nika'), 2026, 5, G::GamingHall, Money::GEL(10_000), Money::GEL(12_000)));
 

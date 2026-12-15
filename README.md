@@ -372,7 +372,7 @@ Where an amount needs something only the caller knows — a retail price for cig
 
 ## Rates
 
-`resources/law/rates.php` maps each article to `[effective-from => percent]`. The percents match the 30/09/2026 consolidation. The dates are not historic, so check the rate history before assessing pre-2026 events.
+`resources/law/rates.php` maps each article to `[effective-from => percent]`. The percents match the 30/09/2026 consolidation. The dates are not historic, so check the rate history before assessing pre-2026 events. The exceptions are 81.3¹ and 98.6, the gaming hall and online gambling rates, which start on 1 January 2025, when Law №134-Iმს-XIმპ of 13.12.2024 replaced 81.3¹ and added 98.6: an earlier month is `Unresolved`, and the seeder records them from that day under that law.
 
 `resources/law/excise.php` (188.1 table), `excise_rules.php` (the figures the excise rules apply: cars 188.9–17, motorcycles and tobacco 188.1 and 188.1¹, alcohol 188¹.1, calls 188.3), `import.php` (197 lists and 199.პ) `property.php` (204 land rates by municipality, and the caps on the councils' rates) and `periods.php` (the lengths of time the engine counts: the 82.1.ვ holding periods, the 3 months of 181.6.ბ, the 180 days of 189.8 and 198.3, the 15 days of 205.10¹) hold the tables; `thresholds.php` the amounts the law draws lines at. Override any of them through `config('georgian-tax.law')`.
 

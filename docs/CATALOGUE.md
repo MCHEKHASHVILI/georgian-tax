@@ -512,6 +512,8 @@ A company, organization or Georgian PE closing a calendar month of one gambling 
 | A resident company's deal off the market price or shortage in this part (`gamblingPart` on the `NonMarketDeal`, or on a `SelfSupply` of `Shortage`) | Not taxed: not one of 97.1's objects (98¹.4's deemed distribution, 98³.2's free supply); VAT on the shortage is unchanged | 97.1 |
 | The same from an organization or a Georgian PE | Unresolved: 97.2 and 97.3 have no such exception in their words | 97.1 |
 
+98.6 was added by Law №134-Iმს-XIმპ of 13.12.2024, in force from 1 January 2025 (its Art. 2), which also replaced 81.3¹ (an individual's 20%): a gaming hall's or online gambling's month before 2025 answers Unresolved, in profit and in income tax, as the rate before it is not recorded here. The law left 97.9–9³, 98.5 and 309.16 alone, so when those began is still unknown (their dates in `rates.php` are not historic).
+
 Not modelled: counting which dividend the gambling profit funds (97.9²) — the caller tags it; a company's other business is taxed under 97.1 as any company's.
 
 ## Taxed outflows (Art. 98¹–98⁴)

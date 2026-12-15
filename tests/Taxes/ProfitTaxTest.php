@@ -402,6 +402,20 @@ test('an online totalizators foreign players part is stakes less winnings at fiv
     expect(implode(' ', $outcome->notes))->toContain('foreign citizens')->toContain('(97.9³)');
 });
 
+test('98.6 begins on 1 January 2025, so a gaming halls earlier month is unresolved', function () {
+    $hall = Party::company('hall', Status::GamblingOrganizer);
+
+    $this->assertTaxed($this->profit(new CloseGamblingMonth($hall, 2025, 1, G::GamingHall, Money::GEL(10_000), Money::GEL(5_000))), '98.6', '20%', base: 5_000, tax: 1_000);
+
+    $before = $this->profit(new CloseGamblingMonth($hall, 2024, 12, G::OnlineGambling, Money::GEL(10_000), Money::GEL(5_000)));
+    expect($before)->toBeInstanceOf(Unresolved::class) // Law №134-Iმს-XIმპ of 13.12.2024 added 98.6, in force from 1 January 2025 (its Art. 2)
+        ->and($before->basis()->ref)->toBe('98.6')
+        ->and($before->reason)->toContain('2024-12-31');
+
+    // The other gambling rates are untouched by that law.
+    $this->assertTaxed($this->profit(new CloseGamblingMonth(Party::company('tote'), 2024, 12, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000))), '309.16', '7%', base: 20_000, tax: 1_400);
+});
+
 test('a month whose winnings exceed its stakes is not taxed', function () {
     $outcome = $this->profit(new CloseGamblingMonth(Party::company('hall'), 2026, 5, G::GamingHall, Money::GEL(10_000), Money::GEL(12_000)));
 

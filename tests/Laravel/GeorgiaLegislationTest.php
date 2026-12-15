@@ -28,9 +28,30 @@ it('records the Tax Code and the acts around it', function () {
     $code = LegalAct::query()->ofCountry('GE')->where('number', '3591-IIს')->sole();
 
     expect($code->effective_on->format('Y-m-d'))->toBe('2011-01-01')
-        ->and($code->amendments->pluck('number')->all())->toBe(['6942'])
+        ->and($code->amendments->pluck('number')->sort()->values()->all())->toBe(['134-Iმს-XIმპ', '6942'])
         ->and($code->citation())->toBe('Tax Code of Georgia №3591-IIს of 17.09.2010')
-        ->and(LegalAct::query()->ofCountry('GE')->count())->toBe(3);
+        ->and(LegalAct::query()->ofCountry('GE')->count())->toBe(4);
+});
+
+it('starts the gambling rates of Law №134-Iმს-XIმპ on 1 January 2025, naming the law', function () {
+    $law = LegalAct::query()->ofCountry('GE')->where('number', '134-Iმს-XIმპ')->sole();
+    $profit = TaxType::query()->where('code', 'profit')->sole();
+    $income = TaxType::query()->where('code', 'income')->sole();
+
+    expect($law->effective_on->format('Y-m-d'))->toBe('2025-01-01')
+        ->and($law->adopted_on->format('Y-m-d'))->toBe('2024-12-13');
+
+    foreach ([[$profit, '98.6'], [$income, '81.3¹']] as [$tax, $article]) {
+        $rate = TaxRate::query()->historyOf($tax, $article)->sole();
+
+        expect($rate->effective_from->format('Y-m-d'))->toBe('2025-01-01', "Art. $article")
+            ->and($rate->legal_act_id)->toBe($law->id)
+            ->and($tax->rateOn($article, '2024-12-31'))->toBeNull()
+            ->and($tax->rateOn($article, '2025-01-01')->percent)->toBe(20.0);
+    }
+
+    // The rest stay open-ended, under the Code.
+    expect(TaxRate::query()->historyOf($profit, '98.5')->sole()->effective_from)->toBeNull();
 });
 
 it('records the six taxes of Art. 6 for Georgia', function () {
@@ -101,7 +122,7 @@ it('records the thresholds the engine draws lines at', function () {
 it('reseeds without duplicating', function () {
     $this->seed(GeorgiaLegislationSeeder::class);
 
-    expect(TaxType::query()->count())->toBe(6)->and(LegalAct::query()->count())->toBe(3);
+    expect(TaxType::query()->count())->toBe(6)->and(LegalAct::query()->count())->toBe(4);
 });
 
 it('runs the engine on rates from the database', function () {

@@ -8,6 +8,11 @@
  * The percents are verified against that publication. The effective-from dates are not historic —
  * they only mark these rates as valid from the Code's start. Don't assess pre-2026 events
  * without checking the rate history for the year in question.
+ *
+ * Exceptions, whose first date is the day the law that set them took effect (the seeder records
+ * that law as the value's act, GeorgiaLegislationSeeder::INTRODUCED): 81.3¹ and 98.6, from
+ * 1 January 2025 by Law №134-Iმს-XIმპ of 13.12.2024 (Art. 2), which replaced 81.3¹ and added 98.6.
+ * Before then there is no value here: an event is Unresolved.
  */
 
 return [
@@ -15,7 +20,7 @@ return [
     '81.1'      => ['2011-01-01' => 20],   // general rate
     '81.2'      => ['2011-01-01' => 5],    // residential rent, no deductions
     '81.3'      => ['2011-01-01' => 5],    // gain on a dwelling with land, or a car
-    '81.3¹'     => ['2011-01-01' => 20],   // gaming-hall / online gambling organizer
+    '81.3¹'     => ['2025-01-01' => 20],   // gaming-hall / online gambling organizer (as replaced by Law №134-Iმს-XIმპ of 13.12.2024; the earlier text is not at hand)
     '81.3²'     => ['2011-01-01' => 5],    // withdrawals from gaming machines or accounts (Art. 80.8)
     '81.3³'     => ['2011-01-01' => 5],    // organizer's income from foreign players
     '82.2.ა.ვ'  => ['2011-01-01' => 50],   // a high-mountain parent of one or two: the tax on budget salary there, up to 3,000 a year, is cut by this share
@@ -44,7 +49,7 @@ return [
     '98.1'      => ['2017-01-01' => 15],   // distributed profit and other outflows
     '98.4'      => ['2023-01-01' => 20],   // banks and lenders, on annual profit
     '98.5'      => ['2017-01-01' => 5],    // online gambling and totalizators: the part from foreign players
-    '98.6'      => ['2017-01-01' => 20],   // gaming halls and online gambling, on stakes less winnings
+    '98.6'      => ['2025-01-01' => 20],   // gaming halls and online gambling, on stakes less winnings (added by Law №134-Iმს-XIმპ of 13.12.2024)
     '309.16'    => ['2017-01-01' => 7],    // online totalizator: the month's stakes
     '23.10'     => ['2017-01-01' => 5],    // international company
     '98³.3.ა'   => ['2017-01-01' => 10],   // charity donations: free up to this share of last year's net profit
