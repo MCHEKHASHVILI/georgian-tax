@@ -32,8 +32,11 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  *
  *   legal acts   the Tax Code of 17 September 2010 (№3591-IIს, in force 1 January 2011, Art. 310.1),
  *                the 2004 Tax Code it repealed (Art. 310.2.ა), Law №6942 of 15 July 2020,
- *                the latest amendment of Art. 6, and Law №134-Iმს-XIმპ of 13 December 2024,
- *                which set the gambling rates 81.3¹ and 98.6 from 1 January 2025
+ *                the latest amendment of Art. 6, and the laws that set the gambling rates:
+ *                №2590-XIმს-Xმპ of 9 February 2023 (81.3¹, 309.16 from 1 June 2024) with
+ *                №3903-XIIIმს-Xმპ of 13 December 2023, which amended it before it took effect;
+ *                №4364-XIVმს-Xმპ of 27 June 2024 (81.3³, 98.5 from 1 December 2024); and
+ *                №134-Iმს-XIმპ of 13 December 2024 (81.3¹, 98.6 from 1 January 2025)
  *   tax types    the six taxes Art. 6.5–6.6 lists
  *   rates        resources/law/rates.php, by article
  *   tables       the excise (188.1), import tax (197, 199.პ) and land (204.1) tables, the
@@ -45,8 +48,8 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  *
  * Values come from the consolidated publication of 30/09/2026. Their start dates are left open
  * (`null`: in force since before the history recorded here); add the history with amend(). The
- * exceptions are the values in INTRODUCED, whose start is known: they begin on the day the law
- * that set them took effect, and name that law as their act.
+ * exceptions are the values in ENACTED, whose start is known: each begins on the day the law that
+ * set it took effect, and names that law as its act.
  * Its changes are logged as revisions by "seeder:…", with the consolidation as source.
  *
  * Safe to run again: it replaces what it seeded before for Georgia.
@@ -58,14 +61,21 @@ final class GeorgiaLegislationSeeder extends Seeder
     private const string LAW = __DIR__ . '/../../resources/law/';
 
     /**
-     * Rates whose first value began with a known amending law (its key in acts()): seeded from
-     * the first date rates.php gives, with that law as their act, rather than left open.
+     * Rate values that began with a known amending law (its number in acts()), by the date
+     * rates.php gives them. A first value named here is seeded from that date rather than left
+     * open; a later one is amended under that law rather than under the Code.
      *
-     * @var array<string, string>
+     * @var array<string, array<string, string>>
      */
-    private const array INTRODUCED = [
-        '81.3¹' => '134-Iმს-XIმპ', // replaced, from 1 January 2025 (the earlier text is not at hand)
-        '98.6' => '134-Iმს-XIმპ',  // added after 98.5, from 1 January 2025
+    private const array ENACTED = [
+        '81.3¹' => [
+            '2024-06-01' => '2590-XIმს-Xმპ', // restated, 15% (the earlier text is not at hand)
+            '2025-01-01' => '134-Iმს-XIმპ',  // replaced, 20%
+        ],
+        '309.16' => ['2024-06-01' => '2590-XIმს-Xმპ'], // restated, 7% (the earlier text is not at hand)
+        '81.3³' => ['2024-12-01' => '4364-XIVმს-Xმპ'],  // added
+        '98.5' => ['2024-12-01' => '4364-XIVმს-Xმპ'],   // added
+        '98.6' => ['2025-01-01' => '134-Iმს-XIმპ'],     // added after 98.5
     ];
 
     public function run(): void
@@ -86,20 +96,20 @@ final class GeorgiaLegislationSeeder extends Seeder
             LegalAct::query()->ofCountry($georgia)->update(['amends_id' => null]);
             LegalAct::query()->ofCountry($georgia)->delete();
 
-            [$code, , , $law134] = $this->acts($georgia);
+            [$code, $laws] = $this->acts($georgia);
             $taxes = $this->taxTypes($georgia);
 
-            $this->rates($taxes, $code, ['134-Iმს-XIმპ' => $law134]);
+            $this->rates($taxes, $code, $laws);
             $this->tables($taxes, $code);
             $this->thresholds($taxes, $code);
             $this->exemptions($taxes, $code);
         }));
     }
 
-    /** @return array{0: LegalAct, 1: LegalAct, 2: LegalAct, 3: LegalAct} */
+    /** @return array{0: LegalAct, 1: array<string, LegalAct>} the Code, and the amending laws ENACTED names, by number */
     private function acts(Country $georgia): array
     {
-        $old = LegalAct::query()->create([
+        LegalAct::query()->create([
             'country_id' => $georgia->id, 'kind' => ActKind::Code, 'title' => 'Tax Code of Georgia (2004)',
             'issuer' => 'Parliament of Georgia', 'published_on' => '2004-12-30',
             'url' => 'https://matsne.gov.ge/ka/document/view/32842',
@@ -113,7 +123,7 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force from 1 January 2011 (Art. 310.1). Values seeded from the consolidated publication of 30/09/2026.',
         ]);
 
-        $article6 = LegalAct::query()->create([
+        LegalAct::query()->create([
             'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '6942', 'title' => 'Law of Georgia',
             'issuer' => 'Parliament of Georgia', 'adopted_on' => '2020-07-15', 'published_on' => '2020-07-28',
             'url' => 'https://matsne.gov.ge/ka/document/view/4917364', 'amends_id' => $code->id,
@@ -127,7 +137,28 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force from 1 January 2025 (Art. 2). Replaced 81.3¹, 98.1, 130.1 and the tobacco column of the 188.1 table; added 98.6 and 130.9.',
         ]);
 
-        return [$code, $old, $article6, $law134];
+        $law2590 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '2590-XIმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2023-02-09', 'effective_on' => '2024-06-01',
+            'url' => 'https://matsne.gov.ge/ka/document/view/5713402', 'amends_id' => $code->id,
+            'notes' => 'In force from 1 June 2024 (Art. 2). Restated 80.7–8, 81.3¹ (15%), 82.1.ძ, 97.9–9¹, 135.3–4, 154.1.ე¹, 259.4.კ and 309.16 (7%): the gambling organizers\' monthly object.',
+        ]);
+
+        LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '3903-XIIIმს-Xმპ', 'title' => 'On Amendments to the Law of Georgia on Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2023-12-13', 'published_on' => '2023-12-25',
+            'url' => 'https://matsne.gov.ge/ka/document/view/5997217', 'amends_id' => $law2590->id,
+            'notes' => 'In force on publication (Art. 2). Amended Art. 1 of Law №2590-XIმს-Xმპ before it took effect, giving 81.3¹ its 15%.',
+        ]);
+
+        $law4364 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '4364-XIVმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2024-06-27', 'published_on' => '2024-07-11', 'effective_on' => '2024-12-01',
+            'url' => 'https://matsne.gov.ge/ka/document/view/6206774', 'amends_id' => $code->id,
+            'notes' => 'In force from 1 December 2024 (Art. 2). Added 80.7¹, 81.3³ (5%), 82.1.ძ¹, 97.9³ and 98.5 (5%), the part from foreign citizens; restated 80.8, 81.3¹, 97.1, 97.9, 97.9², 98.1, 135.3, 153.1.ა, 153.10–11 and 309.16.',
+        ]);
+
+        return [$code, ['2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134]];
     }
 
     /** @return array<string, TaxType> by code */
@@ -158,7 +189,7 @@ final class GeorgiaLegislationSeeder extends Seeder
      * resources/law/rates.php — each article to the tax it belongs to.
      *
      * @param array<string, TaxType> $taxes
-     * @param array<string, LegalAct> $laws the amending laws INTRODUCED names, by number
+     * @param array<string, LegalAct> $laws the amending laws ENACTED names, by number
      */
     private function rates(array $taxes, LegalAct $code, array $laws): void
     {
@@ -166,15 +197,15 @@ final class GeorgiaLegislationSeeder extends Seeder
             $tax = $taxes[$this->taxOfRate((string) $article)];
             ksort($history);
             $first = true;
-            $by = $laws[self::INTRODUCED[(string) $article] ?? ''] ?? null;
 
             foreach ($history as $from => $percent) {
                 $values = ['percent' => $percent];
+                $by = $laws[self::ENACTED[(string) $article][$from] ?? ''] ?? null;
 
                 $first
                     ? TaxRate::query()->create([...$values, 'tax_type_id' => $tax->id, 'key' => (string) $article, 'article' => (string) $article,
                         'effective_from' => $by ? $from : null, 'legal_act_id' => ($by ?? $code)->id])
-                    : TaxRate::amend($tax, (string) $article, $values, from: $from, by: $code, article: (string) $article);
+                    : TaxRate::amend($tax, (string) $article, $values, from: $from, by: $by ?? $code, article: (string) $article);
 
                 $first = false;
             }

@@ -28,30 +28,51 @@ it('records the Tax Code and the acts around it', function () {
     $code = LegalAct::query()->ofCountry('GE')->where('number', '3591-IIს')->sole();
 
     expect($code->effective_on->format('Y-m-d'))->toBe('2011-01-01')
-        ->and($code->amendments->pluck('number')->sort()->values()->all())->toBe(['134-Iმს-XIმპ', '6942'])
+        ->and($code->amendments->pluck('number')->sort()->values()->all())->toBe(['134-Iმს-XIმპ', '2590-XIმს-Xმპ', '4364-XIVმს-Xმპ', '6942'])
         ->and($code->citation())->toBe('Tax Code of Georgia №3591-IIს of 17.09.2010')
-        ->and(LegalAct::query()->ofCountry('GE')->count())->toBe(4);
+        ->and(LegalAct::query()->ofCountry('GE')->count())->toBe(7);
+
+    // №3903-XIIIმს-Xმპ amended №2590-XIმს-Xმპ before it took effect.
+    $law2590 = LegalAct::query()->ofCountry('GE')->where('number', '2590-XIმს-Xმპ')->sole();
+    expect($law2590->amendments->pluck('number')->all())->toBe(['3903-XIIIმს-Xმპ'])
+        ->and($law2590->effective_on->format('Y-m-d'))->toBe('2024-06-01');
 });
 
-it('starts the gambling rates of Law №134-Iმს-XIმპ on 1 January 2025, naming the law', function () {
-    $law = LegalAct::query()->ofCountry('GE')->where('number', '134-Iმს-XIმპ')->sole();
+it('starts the gambling rates on the days their laws took effect, naming each law', function () {
     $profit = TaxType::query()->where('code', 'profit')->sole();
     $income = TaxType::query()->where('code', 'income')->sole();
+    $law = fn (string $number) => LegalAct::query()->ofCountry('GE')->where('number', $number)->sole();
 
-    expect($law->effective_on->format('Y-m-d'))->toBe('2025-01-01')
-        ->and($law->adopted_on->format('Y-m-d'))->toBe('2024-12-13');
+    expect($law('134-Iმს-XIმპ')->effective_on->format('Y-m-d'))->toBe('2025-01-01')
+        ->and($law('134-Iმს-XIმპ')->adopted_on->format('Y-m-d'))->toBe('2024-12-13')
+        ->and($law('4364-XIVმს-Xმპ')->effective_on->format('Y-m-d'))->toBe('2024-12-01')
+        ->and($law('4364-XIVმს-Xმპ')->adopted_on->format('Y-m-d'))->toBe('2024-06-27');
 
-    foreach ([[$profit, '98.6'], [$income, '81.3¹']] as [$tax, $article]) {
-        $rate = TaxRate::query()->historyOf($tax, $article)->sole();
+    // [tax, article, [first day => [percent, law]], the day before]
+    $histories = [
+        [$profit, '98.6', ['2025-01-01' => [20.0, '134-Iმს-XIმპ']], '2024-12-31'],
+        [$income, '81.3¹', ['2024-06-01' => [15.0, '2590-XIმს-Xმპ'], '2025-01-01' => [20.0, '134-Iმს-XIმპ']], '2024-05-31'],
+        [$profit, '309.16', ['2024-06-01' => [7.0, '2590-XIმს-Xმპ']], '2024-05-31'],
+        [$profit, '98.5', ['2024-12-01' => [5.0, '4364-XIVმს-Xმპ']], '2024-11-30'],
+        [$income, '81.3³', ['2024-12-01' => [5.0, '4364-XIVმს-Xმპ']], '2024-11-30'],
+    ];
 
-        expect($rate->effective_from->format('Y-m-d'))->toBe('2025-01-01', "Art. $article")
-            ->and($rate->legal_act_id)->toBe($law->id)
-            ->and($tax->rateOn($article, '2024-12-31'))->toBeNull()
-            ->and($tax->rateOn($article, '2025-01-01')->percent)->toBe(20.0);
+    foreach ($histories as [$tax, $article, $values, $dayBefore]) {
+        $rows = TaxRate::query()->historyOf($tax, $article)->get()->sortBy('effective_from')->values();
+
+        expect($rows)->toHaveCount(count($values), "Art. $article")
+            ->and($tax->rateOn($article, $dayBefore))->toBeNull("Art. $article");
+
+        foreach (array_keys($values) as $i => $from) {
+            [$percent, $number] = $values[$from];
+            expect($rows[$i]->effective_from->format('Y-m-d'))->toBe($from, "Art. $article")
+                ->and($rows[$i]->legal_act_id)->toBe($law($number)->id, "Art. $article from $from")
+                ->and($tax->rateOn($article, $from)->percent)->toBe($percent, "Art. $article on $from");
+        }
     }
 
     // The rest stay open-ended, under the Code.
-    expect(TaxRate::query()->historyOf($profit, '98.5')->sole()->effective_from)->toBeNull();
+    expect(TaxRate::query()->historyOf($income, '81.3²')->sole()->effective_from)->toBeNull();
 });
 
 it('records the six taxes of Art. 6 for Georgia', function () {
@@ -67,7 +88,7 @@ it('records the six taxes of Art. 6 for Georgia', function () {
 it('loads every rate the package file has, under its tax', function () {
     $file = require __DIR__ . '/../../resources/law/rates.php';
 
-    expect(TaxRate::query()->whereNotNull('percent')->count())->toBe(count($file))
+    expect(TaxRate::query()->whereNotNull('percent')->count())->toBe(array_sum(array_map(count(...), $file)))
         ->and(TaxType::query()->where('code', 'vat')->sole()->rateOn('166', '2026-10-30')->percent)->toBe(18.0)
         ->and(TaxType::query()->where('code', 'profit')->sole()->rateOn('98.1', '2026-10-30')->percent)->toBe(15.0)
         ->and(TaxType::query()->where('code', 'profit')->sole()->rateOn('309.16', '2026-10-30')->percent)->toBe(7.0) // a transitional rate, but profit tax's
@@ -122,7 +143,7 @@ it('records the thresholds the engine draws lines at', function () {
 it('reseeds without duplicating', function () {
     $this->seed(GeorgiaLegislationSeeder::class);
 
-    expect(TaxType::query()->count())->toBe(6)->and(LegalAct::query()->count())->toBe(4);
+    expect(TaxType::query()->count())->toBe(6)->and(LegalAct::query()->count())->toBe(7);
 });
 
 it('runs the engine on rates from the database', function () {

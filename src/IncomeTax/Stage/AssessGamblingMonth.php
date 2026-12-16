@@ -26,6 +26,10 @@ use OutOfBoundsException;
  *   - an online totalizator on the month's stakes, at 7% (309.16, which names income tax too);
  *   - its part from foreign citizens on stakes less winnings paid to them, at 5% (80.7¹, 81.3³).
  *
+ * The rates have a history (rates.php): 81.3¹ and 309.16 as they read from 1 June 2024 (15% then,
+ * 20% from 1 January 2025), 81.3³ from 1 December 2024, when the part from foreign citizens began.
+ * A month before a rate's first day is Unresolved.
+ *
  * The reporting period is the calendar month (135.3–4), declared by the 15th of the next (153.11 for
  * 80.7 and 80.7¹, whose objects stay out of the annual declaration, 153.1.ა; 309.16 for the
  * totalizator's stakes, paid then too). A month whose winnings exceed its stakes has no object, and the Code gives no carry-forward.

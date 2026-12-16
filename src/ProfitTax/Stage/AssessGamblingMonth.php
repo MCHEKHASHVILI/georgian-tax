@@ -26,6 +26,10 @@ use OutOfBoundsException;
  *   - a gaming hall or online gambling on stakes less winnings paid, at 20% (97.9¹, 98.6);
  *   - online gambling's part from foreign citizens on the same object, at 5% (97.9¹, 98.5).
  *
+ * The rates have a history (rates.php): 309.16 as it reads from 1 June 2024, 98.5 from 1 December
+ * 2024, when the part from foreign citizens began, 98.6 from 1 January 2025. A month before a rate's
+ * first day is Unresolved.
+ *
  * None of these is grossed up — 97.10 grosses up the objects of 97.1–3 only. The reporting period is
  * the calendar month (135.3–4), declared and paid by the 15th of the next (153.10, 309.16).
  *

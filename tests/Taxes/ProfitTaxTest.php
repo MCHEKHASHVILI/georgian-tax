@@ -416,6 +416,20 @@ test('98.6 begins on 1 January 2025, so a gaming halls earlier month is unresolv
     $this->assertTaxed($this->profit(new CloseGamblingMonth(Party::company('tote'), 2024, 12, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000))), '309.16', '7%', base: 20_000, tax: 1_400);
 });
 
+test('309.16 begins on 1 June 2024 and 98.5 on 1 December 2024', function () {
+    $tote = Party::company('tote');
+    $month = fn (int $m, bool $foreign) => $this->profit(new CloseGamblingMonth($tote, 2024, $m, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000), foreignPlayers: $foreign));
+
+    $this->assertTaxed($month(6, false), '309.16', '7%', base: 20_000, tax: 1_400); // as restated by Law №2590-XIმს-Xმპ, from 1 June 2024
+    expect($month(5, false))->toBeInstanceOf(Unresolved::class)
+        ->and($month(5, false)->reason)->toContain('2024-05-31');
+
+    $this->assertTaxed($month(12, true), '98.5', '5%', base: 2_000, tax: 100); // added by Law №4364-XIVმს-Xმპ, from 1 December 2024
+    expect($month(11, true))->toBeInstanceOf(Unresolved::class)
+        ->and($month(11, true)->basis()->ref)->toBe('98.5')
+        ->and($month(11, true)->reason)->toContain('2024-11-30');
+});
+
 test('a month whose winnings exceed its stakes is not taxed', function () {
     $outcome = $this->profit(new CloseGamblingMonth(Party::company('hall'), 2026, 5, G::GamingHall, Money::GEL(10_000), Money::GEL(12_000)));
 

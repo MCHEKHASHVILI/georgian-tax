@@ -512,7 +512,15 @@ A company, organization or Georgian PE closing a calendar month of one gambling 
 | A resident company's deal off the market price or shortage in this part (`gamblingPart` on the `NonMarketDeal`, or on a `SelfSupply` of `Shortage`) | Not taxed: not one of 97.1's objects (98¹.4's deemed distribution, 98³.2's free supply); VAT on the shortage is unchanged | 97.1 |
 | The same from an organization or a Georgian PE | Unresolved: 97.2 and 97.3 have no such exception in their words | 97.1 |
 
-98.6 was added by Law №134-Iმს-XIმპ of 13.12.2024, in force from 1 January 2025 (its Art. 2), which also replaced 81.3¹ (an individual's 20%): a gaming hall's or online gambling's month before 2025 answers Unresolved, in profit and in income tax, as the rate before it is not recorded here. The law left 97.9–9³, 98.5 and 309.16 alone, so when those began is still unknown (their dates in `rates.php` are not historic).
+The rates are dated by the laws that set them (each law's Art. 2):
+
+| From | Law | Rates |
+|---|---|---|
+| 1 June 2024 | №2590-XIმს-Xმპ of 09.02.2023 (amended before it took effect by №3903-XIIIმს-Xმპ of 13.12.2023) | restated 309.16 (an online totalizator, 7% of stakes) and 81.3¹ (an individual's gaming hall or online gambling, 15%), and 97.9–9¹, 80.7 (the monthly object) |
+| 1 December 2024 | №4364-XIVმს-Xმპ of 27.06.2024 | added 98.5 and 81.3³ (5%, the part from foreign citizens), 97.9³ and 80.7¹; restated 309.16 and 81.3¹, rates unchanged |
+| 1 January 2025 | №134-Iმს-XIმპ of 13.12.2024 | added 98.6 (a company's gaming hall or online gambling, 20%); replaced 81.3¹ (20%) |
+
+A month before a rate's first day answers Unresolved: an online totalizator's month before June 2024, a foreign-citizen part before December 2024 (before then such players were not a part of their own), a company's gaming hall or online gambling before 2025 (how 97.9¹'s object was taxed from June to December 2024, the Code's text of then would tell; not recorded here), and an individual's before June 2024.
 
 Not modelled: counting which dividend the gambling profit funds (97.9²) — the caller tags it; a company's other business is taxed under 97.1 as any company's.
 
