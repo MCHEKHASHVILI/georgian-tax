@@ -220,6 +220,47 @@ test('cigarillos pay 30 percent of retail', function () {
     $this->assertLevied($this->excise($this->import(new Commodity('2402 10 000 02', 200, retailPricePer20: 10))), '188.1¹.გ', 54);
 });
 
+test('in 2025 cigarettes, heated tobacco and cigarillos pay Law 134 rates plus 30 percent', function () {
+    $this->today = new DateTimeImmutable('2025-06-01');
+
+    // 500 packs × 1.90 + 500 × 8 × 30% = 950 + 1,200
+    $this->assertLevied($this->excise($this->import(new Commodity('2402 20', 10_000, retailPricePer20: 8))), '188.1¹.ა', 2150);
+    // 500 × 1.85 + 500 × 8 × 30% = 925 + 1,200
+    $this->assertLevied($this->excise($this->import(new Commodity('2404 11 000 00', 10_000, retailPricePer20: 8))), '188.1¹.ბ', 2125);
+    // 10 × 2.40 + 10 × 10 × 30%, as in 2026
+    $this->assertLevied($this->excise($this->import(new Commodity('2402 10 000 02', 200, retailPricePer20: 10))), '188.1¹.გ', 54);
+});
+
+test('the 2026 rates start on 1 January 2026', function () {
+    $cigarettes = new Commodity('2402 20', 10_000, retailPricePer20: 8);
+
+    $this->today = new DateTimeImmutable('2025-12-31');
+    $this->assertLevied($this->excise($this->import($cigarettes)), '188.1¹.ა', 2150);
+
+    $this->today = new DateTimeImmutable('2026-01-01');
+    $this->assertLevied($this->excise($this->import($cigarettes)), '188.1¹.ა', 2175);
+});
+
+test('local quota cigarettes in 2025 pay as other cigarettes', function () {
+    $this->today = new DateTimeImmutable('2025-06-01');
+    $c = new Commodity('2402 20', 10_000, retailPricePer20: 8, localQuotaCigarettes: true);
+
+    $duty = $this->excise($this->sell(Party::company('factory', Status::ExciseProducer), $c));
+    $this->assertLevied($duty, '188.1¹.ა', 2150);
+    expect(implode(' ', $duty->notes))->toContain('188.1¹.ა¹');
+});
+
+test('cigarettes before 2025 are unresolved, their rates not recorded', function () {
+    $this->today = new DateTimeImmutable('2024-12-31');
+
+    foreach (['2402 20', '2404 11 000 00', '2402 10 000 02'] as $hs) {
+        $duty = $this->excise($this->import(new Commodity($hs, 200, retailPricePer20: 8)));
+        expect($duty)->toBeInstanceOf(Unresolved::class)
+            ->and($duty->basis()->ref)->toStartWith('188.1¹')
+            ->and($duty->reason)->toContain('2024-12-31');
+    }
+});
+
 test('cigarettes need a retail price', function () {
     $this->assertNotTaxable($this->excise($this->import(new Commodity('2402 20', 1000))), '188.1¹.ა');
 });

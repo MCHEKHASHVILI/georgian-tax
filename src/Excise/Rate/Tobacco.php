@@ -17,8 +17,13 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
  *   cigarettes (2402 20)                2.75 per 20 + 20%  — local quota cigarettes 1.30 + 15%
  *   cigarillos (2402 10 000 02)         2.40 per 20 + 30%
  *   heated tobacco, capsules (2404 11)  2.70 per 20 + 20%
+ * (from 1 January 2026, Law №1114-IVმს-XIმპ; in 2025, under Law №134-Iმს-XIმპ, cigarettes 1.90,
+ * heated tobacco 1.85 and cigarillos 2.40 per 20, each + 30%, and no local quota).
  * Quantity is counted in sticks; the rate applies per 20. The specific rate (from the 188.1 table)
- * and the share are one row each of ExciseRules::TOBACCO.
+ * and the share are one row each of ExciseRules::TOBACCO. Such goods are excise goods whatever the
+ * day (188.1), so a day with no row in force — before 2025, whose rates are not recorded here — is
+ * Unresolved rather than untaxed. Local quota cigarettes on a day 188.1¹.ა¹ is not in force (before
+ * 2026) are cigarettes like any other, at 188.1¹.ა.
  */
 #[Article('188.1¹', 'Cigarettes, cigarillos and heated tobacco')]
 final class Tobacco implements RateRule
@@ -39,11 +44,18 @@ final class Tobacco implements RateRule
             return null;
         }
 
+        $notes = [];
+        if ($key === 'local_quota' && $d->rules->rate(ExciseRules::TOBACCO, $key) === null) {
+            [$article, $key, $label] = ['188.1¹.ა', 'cigarettes', 'Cigarettes'];
+            $notes[] = "No local quota rate (188.1¹.ა¹) in force on {$d->event->date()->format('Y-m-d')}: taxed as other cigarettes.";
+        }
+
         $perTwenty = $d->rules->rate(ExciseRules::TOBACCO, $key);
         $percent = $d->rules->percent(ExciseRules::TOBACCO, $key);
 
         if ($perTwenty === null || $percent === null) {
-            return $d->noRate(new Citation($article), strtolower($label));
+            return $d->unresolved(new Citation($article), "No excise rate for " . strtolower($label)
+                . " is recorded in force on {$d->event->date()->format('Y-m-d')}: the 188.1 table's rate per 20 and 188.1¹'s share of the retail price that day are not at hand.");
         }
 
         if ($c->retailPricePer20 === null) {
@@ -55,6 +67,7 @@ final class Tobacco implements RateRule
         $adValorem = Money::GEL($packs * $c->retailPricePer20 * $share);
 
         return $d->levied(new Citation($article, $label), $packs, 'packs of 20', $perTwenty, $adValorem, [
+            ...$notes,
             "Plus {$share}× the retail price of {$c->retailPricePer20} GEL per 20: $adValorem.",
         ]);
     }

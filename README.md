@@ -376,6 +376,8 @@ Where an amount needs something only the caller knows — a retail price for cig
 
 `resources/law/excise.php` (188.1 table), `excise_rules.php` (the figures the excise rules apply: cars 188.9–17, motorcycles and tobacco 188.1 and 188.1¹, alcohol 188¹.1, calls 188.3), `import.php` (197 lists and 199.პ) `property.php` (204 land rates by municipality, and the caps on the councils' rates) and `periods.php` (the lengths of time the engine counts: the 82.1.ვ holding periods, the 3 months of 181.6.ბ, the 180 days of 189.8 and 198.3, the 15 days of 205.10¹) hold the tables; `thresholds.php` the amounts the law draws lines at. Override any of them through `config('georgian-tax.law')`.
 
+The tobacco rows of `excise_rules.php` (188.1 with 188.1¹) carry their history under `from`: from 1 January 2025, Law №134-Iმს-XIმპ of 13.12.2024 (cigarettes 1.90, heated tobacco 1.85, cigarillos 2.40 per 20, each plus 30% of the retail price); from 1 January 2026, Law №1114-IVმს-XIმპ of 26.11.2025 (cigarettes 2.75 and heated tobacco 2.70 plus 20%, local quota cigarettes 1.30 plus 15%, cigarillos unchanged). A 2025 import of cigarettes is now assessed at 2025's rates (it was at 2026's), local quota cigarettes in 2025 as other cigarettes, and cigarettes, heated tobacco or cigarillos before 2025 answer `Unresolved` (no rate recorded) — a behaviour change. The seeder records each row from its day under its law. The tobacco rows by weight or by piece in `excise.php` (raw tobacco 30 GEL/kg, cigars 2.10, liquids 1.20), which both laws restated unchanged, have no history yet.
+
 ## Tests
 
 ```

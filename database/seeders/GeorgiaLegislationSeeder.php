@@ -36,7 +36,9 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  *                №2590-XIმს-Xმპ of 9 February 2023 (81.3¹, 309.16 from 1 June 2024) with
  *                №3903-XIIIმს-Xმპ of 13 December 2023, which amended it before it took effect;
  *                №4364-XIVმს-Xმპ of 27 June 2024 (81.3³, 98.5 from 1 December 2024); and
- *                №134-Iმს-XIმპ of 13 December 2024 (81.3¹, 98.6 from 1 January 2025)
+ *                №134-Iმს-XIმპ of 13 December 2024 (81.3¹, 98.6 and the tobacco rates from
+ *                1 January 2025); №1114-IVმს-XIმპ of 26 November 2025 (the tobacco rates from
+ *                1 January 2026)
  *   tax types    the six taxes Art. 6.5–6.6 lists
  *   rates        resources/law/rates.php, by article
  *   tables       the excise (188.1), import tax (197, 199.პ) and land (204.1) tables, the
@@ -49,7 +51,8 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  * Values come from the consolidated publication of 30/09/2026. Their start dates are left open
  * (`null`: in force since before the history recorded here); add the history with amend(). The
  * exceptions are the values in ENACTED, whose start is known: each begins on the day the law that
- * set it took effect, and names that law as its act.
+ * set it took effect, and names that law as its act — and the table rows excise_rules.php gives a
+ * history ('from'), each value from its date under the law TABLES_ENACTED names.
  * Its changes are logged as revisions by "seeder:…", with the consolidation as source.
  *
  * Safe to run again: it replaces what it seeded before for Georgia.
@@ -78,6 +81,18 @@ final class GeorgiaLegislationSeeder extends Seeder
         '98.6' => ['2025-01-01' => '134-Iმს-XIმპ'],     // added after 98.5
     ];
 
+    /**
+     * Table rows' values by the date excise_rules.php gives them under 'from': the law that set them.
+     *
+     * @var array<string, array<string, string>>
+     */
+    private const array TABLES_ENACTED = [
+        'excise.188.1.tobacco' => [
+            '2025-01-01' => '134-Iმს-XIმპ',   // replaced the 188.1 table's tobacco column
+            '2026-01-01' => '1114-IVმს-XIმპ', // replaced it again, and 188.1¹.ა–ბ; added 188.1¹.ა¹
+        ],
+    ];
+
     public function run(): void
     {
         if (!Country::query()->where('alpha2', 'GE')->exists()) {
@@ -100,7 +115,7 @@ final class GeorgiaLegislationSeeder extends Seeder
             $taxes = $this->taxTypes($georgia);
 
             $this->rates($taxes, $code, $laws);
-            $this->tables($taxes, $code);
+            $this->tables($taxes, $code, $laws);
             $this->thresholds($taxes, $code);
             $this->exemptions($taxes, $code);
         }));
@@ -137,6 +152,13 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force from 1 January 2025 (Art. 2). Replaced 81.3¹, 98.1, 130.1 and the tobacco column of the 188.1 table; added 98.6 and 130.9.',
         ]);
 
+        $law1114 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '1114-IVმს-XIმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2025-11-26', 'published_on' => '2025-11-28', 'effective_on' => '2026-01-01',
+            'url' => 'https://matsne.gov.ge/ka/document/view/6681174', 'amends_id' => $code->id,
+            'notes' => 'In force from 1 January 2026 (Art. 2). Replaced the tobacco column of the 188.1 table and 188.1¹.ა–ბ (20% of the retail price); added 188.1¹.ა¹ (local quota cigarettes, 15%) and 188.11.',
+        ]);
+
         $law2590 = LegalAct::query()->create([
             'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '2590-XIმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
             'issuer' => 'Parliament of Georgia', 'adopted_on' => '2023-02-09', 'effective_on' => '2024-06-01',
@@ -158,7 +180,7 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force from 1 December 2024 (Art. 2). Added 80.7¹, 81.3³ (5%), 82.1.ძ¹, 97.9³ and 98.5 (5%), the part from foreign citizens; restated 80.8, 81.3¹, 97.1, 97.9, 97.9², 98.1, 135.3, 153.1.ა, 153.10–11 and 309.16.',
         ]);
 
-        return [$code, ['2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134]];
+        return [$code, ['2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114]];
     }
 
     /** @return array<string, TaxType> by code */
@@ -234,15 +256,19 @@ final class GeorgiaLegislationSeeder extends Seeder
         };
     }
 
-    /** @param array<string, TaxType> $taxes */
-    private function tables(array $taxes, LegalAct $code): void
+    /**
+     * @param array<string, TaxType> $taxes
+     * @param array<string, LegalAct> $laws the amending laws, by number
+     */
+    private function tables(array $taxes, LegalAct $code, array $laws): void
     {
         $rows = [];
-        $add = function (TaxType $tax, string $table, string $article, string $key, array $values) use (&$rows, $code) {
+        $later = [];
+        $add = function (TaxType $tax, string $table, string $article, string $key, array $values, ?string $from = null, ?LegalAct $by = null) use (&$rows, $code) {
             $rows[] = [
                 'tax_type_id' => $tax->id, 'table' => $table, 'key' => $key, 'article' => $article,
-                'values' => json_encode($values, JSON_UNESCAPED_UNICODE), 'legal_act_id' => $code->id,
-                'created_at' => now(), 'updated_at' => now(),
+                'values' => json_encode($values, JSON_UNESCAPED_UNICODE), 'legal_act_id' => ($by ?? $code)->id,
+                'effective_from' => $from, 'created_at' => now(), 'updated_at' => now(),
             ];
         };
 
@@ -252,7 +278,23 @@ final class GeorgiaLegislationSeeder extends Seeder
 
         foreach (require self::LAW . 'excise_rules.php' as $table => $entries) {
             foreach ($entries as $key => $values) {
-                $add($taxes['excise'], $table, $values['article'], (string) $key, array_diff_key($values, ['article' => true]));
+                $fixed = array_diff_key($values, ['article' => true, 'from' => true]);
+
+                if (!isset($values['from'])) {
+                    $add($taxes['excise'], $table, $values['article'], (string) $key, $fixed);
+                    continue;
+                }
+
+                // A known history: the first value from its date under its law, the rest amended after.
+                $history = $values['from'];
+                ksort($history);
+                $first = array_key_first($history);
+                $by = fn (string $from) => $laws[self::TABLES_ENACTED[$table][$from] ?? ''] ?? $code;
+                $add($taxes['excise'], $table, $values['article'], (string) $key, [...$fixed, ...$history[$first]], $first, $by($first));
+
+                foreach (array_slice($history, 1, preserve_keys: true) as $from => $figures) {
+                    $later[] = [$taxes['excise'], (string) $key, ['table' => $table, 'values' => [...$fixed, ...$figures]], $from, $by($from), $values['article']];
+                }
             }
         }
 
@@ -293,6 +335,10 @@ final class GeorgiaLegislationSeeder extends Seeder
 
         foreach (array_chunk($rows, 500) as $chunk) {
             TableEntry::query()->insert($chunk);
+        }
+
+        foreach ($later as [$tax, $key, $values, $from, $by, $article]) {
+            TableEntry::amend($tax, $key, $values, from: $from, by: $by, article: $article);
         }
     }
 

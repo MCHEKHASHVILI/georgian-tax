@@ -10,6 +10,18 @@
  * '×' or '%' unit the multiplier or reduction the article sets. Tobacco rows add 'percent', the
  * share of the retail price (188.1¹). The rules decide which row applies; the figures live here
  * (and in the database, GEORGIAN_TAX_LAW_SOURCE=database) so an amendment changes no code.
+ *
+ * A row whose history is known gives it under 'from': effective-from date => the figures that
+ * changed ('rate', 'percent'), the latest on or before the day applying; before its first date the
+ * row is not in force. The tobacco rows have it:
+ *   - from 1 January 2025, Law №134-Iმს-XIმპ of 13.12.2024 (Art. 2) replaced the tobacco column of
+ *     the 188.1 table: cigarettes 1.9, heated tobacco 1.85, cigarillos 2.4 per 20; 188.1¹ then added
+ *     30% of the retail price to each (consolidated publication of 13/05/2025, matsne 1043717
+ *     publication 228);
+ *   - from 1 January 2026, Law №1114-IVმს-XIმპ of 26.11.2025 (Art. 2) replaced the column again
+ *     (cigarettes 2.75, local quota cigarettes 1.3, heated tobacco 2.70, cigarillos 2.4) and
+ *     188.1¹.ა–ბ (20%), adding 188.1¹.ა¹ (15%); 188.1¹.გ (30%) unchanged.
+ * The rates before 2025 are not at hand.
  */
 
 return [
@@ -46,10 +58,20 @@ return [
 
     // 'rate' per 20 from the 188.1 table, plus 'percent' of the retail price per 20 (188.1¹).
     'excise.188.1.tobacco' => [
-        'cigarettes'  => ['article' => '188.1¹.ა', 'unit' => '20 sticks', 'rate' => 2.75, 'percent' => 20, 'description' => 'Cigarettes (2402 20)'],
-        'local_quota' => ['article' => '188.1¹.ა¹', 'unit' => '20 sticks', 'rate' => 1.3, 'percent' => 15, 'description' => 'Local cigarettes, up to 35 million packs a year (2402 20)'],
-        'heated'      => ['article' => '188.1¹.ბ', 'unit' => '20 sticks', 'rate' => 2.70, 'percent' => 20, 'description' => 'Heated tobacco, capsules and the like (2404 11 000 00)'],
-        'cigarillos'  => ['article' => '188.1¹.გ', 'unit' => '20 sticks', 'rate' => 2.4, 'percent' => 30, 'description' => 'Cigarillos (2402 10 000 02)'],
+        'cigarettes'  => ['article' => '188.1¹.ა', 'unit' => '20 sticks', 'description' => 'Cigarettes (2402 20)', 'from' => [
+            '2025-01-01' => ['rate' => 1.9, 'percent' => 30],    // Law №134-Iმს-XIმპ
+            '2026-01-01' => ['rate' => 2.75, 'percent' => 20],   // Law №1114-IVმს-XIმპ
+        ]],
+        'local_quota' => ['article' => '188.1¹.ა¹', 'unit' => '20 sticks', 'description' => 'Local cigarettes, up to 35 million packs a year (2402 20)', 'from' => [
+            '2026-01-01' => ['rate' => 1.3, 'percent' => 15],    // added by Law №1114-IVმს-XIმპ
+        ]],
+        'heated'      => ['article' => '188.1¹.ბ', 'unit' => '20 sticks', 'description' => 'Heated tobacco, capsules and the like (2404 11 000 00)', 'from' => [
+            '2025-01-01' => ['rate' => 1.85, 'percent' => 30],   // Law №134-Iმს-XIმპ
+            '2026-01-01' => ['rate' => 2.70, 'percent' => 20],   // Law №1114-IVმს-XIმპ
+        ]],
+        'cigarillos'  => ['article' => '188.1¹.გ', 'unit' => '20 sticks', 'description' => 'Cigarillos (2402 10 000 02)', 'from' => [
+            '2025-01-01' => ['rate' => 2.4, 'percent' => 30],    // Law №134-Iმს-XIმპ; unchanged by №1114
+        ]],
     ],
 
     // By row of the 188¹.1 table.

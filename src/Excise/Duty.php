@@ -15,6 +15,7 @@ use Mchekhashvili\TaxLegislation\Engine\Outcome\Exempt;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\ExemptWithCredit;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Levied;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\NotTaxable;
+use Mchekhashvili\TaxLegislation\Engine\Outcome\Unresolved;
 use Mchekhashvili\TaxLegislation\Law\Citation;
 
 /** The subject of the excise pipeline: excise goods, who is liable, and which operation. */
@@ -77,6 +78,11 @@ final readonly class Duty
     public function notTaxable(object $basis, string $reason): NotTaxable
     {
         return new NotTaxable(self::TAX, self::cite($basis), $reason);
+    }
+
+    public function unresolved(object $basis, string $reason): Unresolved
+    {
+        return new Unresolved(self::TAX, self::cite($basis), $reason);
     }
 
     private static function cite(object $basis): Citation
