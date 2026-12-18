@@ -18,10 +18,11 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
  *   cigarillos (2402 10 000 02)         2.40 per 20 + 30%
  *   heated tobacco, capsules (2404 11)  2.70 per 20 + 20%
  * (from 1 January 2026, Law №1114-IVმს-XIმპ; in 2025, under Law №134-Iმს-XIმპ, cigarettes 1.90,
- * heated tobacco 1.85 and cigarillos 2.40 per 20, each + 30%, and no local quota).
+ * heated tobacco 1.85 and cigarillos 2.40 per 20, each + 30%, and no local quota; in 2024,
+ * cigarettes and heated tobacco 1.70 and cigarillos 2.20 per 20, each + 30%).
  * Quantity is counted in sticks; the rate applies per 20. The specific rate (from the 188.1 table)
  * and the share are one row each of ExciseRules::TOBACCO. Such goods are excise goods whatever the
- * day (188.1), so a day with no row in force — before 2025, whose rates are not recorded here — is
+ * day (188.1), so a day with no row in force — before 2024, whose rates are not recorded here — is
  * Unresolved rather than untaxed. Local quota cigarettes on a day 188.1¹.ა¹ is not in force (before
  * 2026) are cigarettes like any other, at 188.1¹.ა.
  */

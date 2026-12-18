@@ -593,7 +593,7 @@ Due by the 15th of the month after the operation (190.2); on import, with the im
 | Local cigarettes within the 35-million-pack quota | 1.30 GEL per 20 + 15% of retail price | 188.1¹.ა¹ |
 | Heated tobacco, capsules | 2.70 GEL per 20 + 20% of retail price | 188.1¹.ბ |
 | Cigarillos | 2.40 GEL per 20 + 30% of retail price | 188.1¹.გ |
-| In 2025 (Law №134-Iმს-XIმპ; the rates above from 1 January 2026, Law №1114-IVმს-XIმპ): cigarettes 1.90, heated tobacco 1.85, cigarillos 2.40 GEL per 20, each + 30% of retail price; local quota cigarettes as other cigarettes. Before 2025: Unresolved, no rate recorded | | 188.1¹ |
+| In 2025 (Law №134-Iმს-XIმპ; the rates above from 1 January 2026, Law №1114-IVმს-XIმპ): cigarettes 1.90, heated tobacco 1.85, cigarillos 2.40 GEL per 20, each + 30% of retail price; local quota cigarettes as other cigarettes. In 2024 (the consolidated text of 1 January 2024; restated by Law №4203-XIVმს-Xმპ): cigarettes and heated tobacco 1.70, cigarillos 2.20 GEL per 20, each + 30%. Before 2024: Unresolved, no rate recorded | | 188.1¹ |
 | Nicotine liquids | 1.20 GEL/ml | 188.1 |
 | Motorcycles and mopeds, by age (under 1 year … over 14); not a side-car on its own (`sideCar`) | 1.5 … 0.7 … 2.4 GEL/cm³ | 188.1 |
 | Gas condensate, liquefied gases, acyclic hydrocarbons | 300 GEL/t | 188.1 |

@@ -36,6 +36,8 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  *                №2590-XIმს-Xმპ of 9 February 2023 (81.3¹, 309.16 from 1 June 2024) with
  *                №3903-XIIIმს-Xმპ of 13 December 2023, which amended it before it took effect;
  *                №4364-XIVმს-Xმპ of 27 June 2024 (81.3³, 98.5 from 1 December 2024); and
+ *                the laws that set the tobacco rates: №4203-XIVმს-Xმპ of 29 May 2024 (restated
+ *                the 188.1 table's tobacco column from 13 June 2024);
  *                №134-Iმს-XIმპ of 13 December 2024 (81.3¹, 98.6 and the tobacco rates from
  *                1 January 2025); №1114-IVმს-XIმპ of 26 November 2025 (the tobacco rates from
  *                1 January 2026)
@@ -88,6 +90,8 @@ final class GeorgiaLegislationSeeder extends Seeder
      */
     private const array TABLES_ENACTED = [
         'excise.188.1.tobacco' => [
+            // 2024-01-01: not named, so the Code's — the figures as the consolidation of then gave
+            // them, a starting point rather than the law that set them.
             '2025-01-01' => '134-Iმს-XIმპ',   // replaced the 188.1 table's tobacco column
             '2026-01-01' => '1114-IVმს-XIმპ', // replaced it again, and 188.1¹.ა–ბ; added 188.1¹.ა¹
         ],
@@ -157,6 +161,13 @@ final class GeorgiaLegislationSeeder extends Seeder
             'issuer' => 'Parliament of Georgia', 'adopted_on' => '2025-11-26', 'published_on' => '2025-11-28', 'effective_on' => '2026-01-01',
             'url' => 'https://matsne.gov.ge/ka/document/view/6681174', 'amends_id' => $code->id,
             'notes' => 'In force from 1 January 2026 (Art. 2). Replaced the tobacco column of the 188.1 table and 188.1¹.ა–ბ (20% of the retail price); added 188.1¹.ა¹ (local quota cigarettes, 15%) and 188.11.',
+        ]);
+
+        LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '4203-XIVმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2024-05-29', 'published_on' => '2024-06-13', 'effective_on' => '2024-06-13',
+            'url' => 'https://matsne.gov.ge/ka/document/view/6177582', 'amends_id' => $code->id,
+            'notes' => 'In force on publication (Art. 2). Restated the tobacco column of the 188.1 table: raw, smoking, chewing and snuff tobacco 30 GEL/kg; cigars 1.9 per stick; cigarillos 2.2, cigarettes 1.7 and heated tobacco (2404 11 000 00) 1.7 per 20; nicotine liquids (2404 12, 2404 19 900 00) 1.0 per ml.',
         ]);
 
         $law2590 = LegalAct::query()->create([
