@@ -33,7 +33,7 @@ final class LawTables
     public function excise(DateTimeImmutable $on): ExciseTable
     {
         if (!$this->fromDatabase()) {
-            return $this->app->make(ExciseTable::class);
+            return $this->memo['excise-file|' . $on->format('Y-m-d')] ??= $this->app->make(ExciseTable::class)->on($on);
         }
 
         return $this->memo['excise|' . $on->format('Y-m-d')] ??= new ExciseTable(array_map(

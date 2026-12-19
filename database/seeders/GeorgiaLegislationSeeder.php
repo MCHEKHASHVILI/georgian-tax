@@ -53,8 +53,8 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  * Values come from the consolidated publication of 30/09/2026. Their start dates are left open
  * (`null`: in force since before the history recorded here); add the history with amend(). The
  * exceptions are the values in ENACTED, whose start is known: each begins on the day the law that
- * set it took effect, and names that law as its act — and the table rows excise_rules.php gives a
- * history ('from'), each value from its date under the law TABLES_ENACTED names.
+ * set it took effect, and names that law as its act — and the table rows excise.php and
+ * excise_rules.php give a history ('from'), each value from its date under the law TABLES_ENACTED names.
  * Its changes are logged as revisions by "seeder:…", with the consolidation as source.
  *
  * Safe to run again: it replaces what it seeded before for Georgia.
@@ -84,11 +84,16 @@ final class GeorgiaLegislationSeeder extends Seeder
     ];
 
     /**
-     * Table rows' values by the date excise_rules.php gives them under 'from': the law that set them.
+     * Table rows' values by the date excise.php or excise_rules.php gives them under 'from': the law that set them.
      *
      * @var array<string, array<string, string>>
      */
     private const array TABLES_ENACTED = [
+        'excise.188.1' => [
+            // 2024-01-01 and 2024-01-26: not named, so the Code's, as for the tobacco rules below.
+            '2024-06-13' => '4203-XIVმს-Xმპ',  // restated the tobacco column: tobacco by weight 60 → 30
+            '2025-01-01' => '134-Iმს-XIმპ',    // cigars 2.1, nicotine liquids 1.2
+        ],
         'excise.188.1.tobacco' => [
             // 2024-01-01: not named, so the Code's — the figures as the consolidation of then gave
             // them, a starting point rather than the law that set them.
@@ -163,7 +168,7 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force from 1 January 2026 (Art. 2). Replaced the tobacco column of the 188.1 table and 188.1¹.ა–ბ (20% of the retail price); added 188.1¹.ა¹ (local quota cigarettes, 15%) and 188.11.',
         ]);
 
-        LegalAct::query()->create([
+        $law4203 = LegalAct::query()->create([
             'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '4203-XIVმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
             'issuer' => 'Parliament of Georgia', 'adopted_on' => '2024-05-29', 'published_on' => '2024-06-13', 'effective_on' => '2024-06-13',
             'url' => 'https://matsne.gov.ge/ka/document/view/6177582', 'amends_id' => $code->id,
@@ -191,7 +196,7 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force from 1 December 2024 (Art. 2). Added 80.7¹, 81.3³ (5%), 82.1.ძ¹, 97.9³ and 98.5 (5%), the part from foreign citizens; restated 80.8, 81.3¹, 97.1, 97.9, 97.9², 98.1, 135.3, 153.1.ა, 153.10–11 and 309.16.',
         ]);
 
-        return [$code, ['2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114]];
+        return [$code, ['2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203]];
     }
 
     /** @return array<string, TaxType> by code */
@@ -283,8 +288,25 @@ final class GeorgiaLegislationSeeder extends Seeder
             ];
         };
 
-        foreach (require self::LAW . 'excise.php' as $prefix => [$unit, $rate, $description]) {
-            $add($taxes['excise'], 'excise.188.1', '188.1', (string) $prefix, ['unit' => $unit, 'rate' => (float) $rate, 'description' => $description]);
+        foreach (require self::LAW . 'excise.php' as $prefix => $row) {
+            [$unit, $rate, $description] = $row;
+            $fixed = ['unit' => $unit, 'description' => $description];
+
+            if (!isset($row['from'])) {
+                $add($taxes['excise'], 'excise.188.1', '188.1', (string) $prefix, [...$fixed, 'rate' => (float) $rate]);
+                continue;
+            }
+
+            // A known history, as for excise_rules.php below.
+            $history = $row['from'];
+            ksort($history);
+            $first = array_key_first($history);
+            $by = fn (string $from) => $laws[self::TABLES_ENACTED['excise.188.1'][$from] ?? ''] ?? $code;
+            $add($taxes['excise'], 'excise.188.1', '188.1', (string) $prefix, [...$fixed, 'rate' => (float) $history[$first]], $first, $by($first));
+
+            foreach (array_slice($history, 1, preserve_keys: true) as $from => $figure) {
+                $later[] = [$taxes['excise'], (string) $prefix, ['table' => 'excise.188.1', 'values' => [...$fixed, 'rate' => (float) $figure]], $from, $by($from), '188.1'];
+            }
         }
 
         foreach (require self::LAW . 'excise_rules.php' as $table => $entries) {

@@ -7,15 +7,47 @@
  * have their own rules in src/Excise/Rate — they are not in this table.
  *
  * Quantities are given in the row's unit: t = tonne, kg, ml, 1000 m³, stick, 20 pieces.
+ *
+ * A row whose history is known adds 'from': effective-from date => GEL per unit, the latest on or
+ * before the day applying (its own rate is today's); before its first date the row is not in force.
+ * The tobacco rows have it:
+ *   - on 1 January 2024 the table gave raw tobacco (2401) and every 2403 row 60 GEL/kg and cigars
+ *     1.9 per stick (consolidated publication matsne 1043717 publication 218); the nicotine liquids'
+ *     rows (2404 12 000 00, 2404 19 900 00, 1.0 per ml) are in its version from 26 January 2024,
+ *     when Law №4022 of 15.12.2023 renumbered the table's HS codes. Those dates are where the
+ *     reading starts, not when the figures began: an earlier day has no row;
+ *   - from 13 June 2024, Law №4203-XIVმს-Xმპ of 29.05.2024 (matsne 6177582, in force on
+ *     publication, Art. 2) restated the tobacco column: raw and 2403 tobacco 30 GEL/kg, cigars 1.9,
+ *     liquids 1.0 unchanged;
+ *   - from 1 January 2025, Law №134-Iმს-XIმპ of 13.12.2024 (matsne 6328917, Art. 2) replaced it:
+ *     cigars 2.1, liquids 1.2, tobacco by weight 30 unchanged;
+ *   - from 1 January 2026, Law №1114-IVმს-XIმპ of 26.11.2025 (matsne 6681174, Art. 2) replaced it
+ *     again, these rows unchanged.
+ * Cigarettes, cigarillos and heated tobacco are in excise_rules.php, with the same history.
  */
 
 return [
     // Tobacco
-    '2401'           => ['kg', 30, 'Raw tobacco and tobacco waste'],
-    '2402 10 000 01' => ['stick', 2.1, 'Cigars'],
-    '2403'           => ['kg', 30, 'Smoking, homogenized, chewing and snuff tobacco'],
-    '2404 12'        => ['ml', 1.2, 'Nicotine liquids for e-cigarettes'],
-    '2404 19 900'    => ['ml', 1.2, 'Other non-combustion nicotine liquids'],
+    '2401'           => ['kg', 30, 'Raw tobacco and tobacco waste', 'from' => [
+        '2024-01-01' => 60,    // publication 218
+        '2024-06-13' => 30,    // Law №4203-XIVმს-Xმპ; unchanged by №134 and №1114
+    ]],
+    '2402 10 000 01' => ['stick', 2.1, 'Cigars', 'from' => [
+        '2024-01-01' => 1.9,   // publication 218; restated by Law №4203
+        '2025-01-01' => 2.1,   // Law №134-Iმს-XIმპ; unchanged by №1114
+    ]],
+    '2403'           => ['kg', 30, 'Smoking, homogenized, chewing and snuff tobacco', 'from' => [
+        '2024-01-01' => 60,    // publication 218
+        '2024-06-13' => 30,    // Law №4203-XIVმს-Xმპ; unchanged by №134 and №1114
+    ]],
+    '2404 12'        => ['ml', 1.2, 'Nicotine liquids for e-cigarettes', 'from' => [
+        '2024-01-26' => 1.0,   // publication 218, as renumbered by Law №4022; restated by Law №4203
+        '2025-01-01' => 1.2,   // Law №134-Iმს-XIმპ; unchanged by №1114
+    ]],
+    '2404 19 900'    => ['ml', 1.2, 'Other non-combustion nicotine liquids', 'from' => [
+        '2024-01-26' => 1.0,   // publication 218, as renumbered by Law №4022; restated by Law №4203
+        '2025-01-01' => 1.2,   // Law №134-Iმს-XIმპ; unchanged by №1114
+    ]],
 
     // Gases
     '2709 00 100'    => ['t', 300, 'Natural gas condensate'],

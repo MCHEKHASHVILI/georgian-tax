@@ -305,6 +305,43 @@ test('nicotine liquid per ml', function () {
     $this->assertLevied($this->excise($this->import(new Commodity('2404 12', 500))), '188.1', 600);
 });
 
+test('tobacco by weight: 60 GEL per kg until Law №4203 set 30 from 13 June 2024', function () {
+    // Publication 218; Law №4203-XIVმს-Xმპ of 29.05.2024, in force on publication (13.06.2024).
+    foreach (['2024-01-01' => 600, '2024-06-12' => 600, '2024-06-13' => 300, '2025-01-01' => 300] as $day => $gel) {
+        $this->today = new DateTimeImmutable($day);
+        foreach (['2401 10', '2403 19'] as $hs) {
+            $this->assertLevied($this->excise($this->import(new Commodity($hs, 10))), '188.1', $gel);
+        }
+    }
+});
+
+test('cigars and nicotine liquids before Law №134: 1.9 per stick and 1.0 per ml', function () {
+    $this->today = new DateTimeImmutable('2024-12-31');
+    $this->assertLevied($this->excise($this->import(new Commodity('2402 10 000 01', 100))), '188.1', 190);
+    $this->assertLevied($this->excise($this->import(new Commodity('2404 12', 500))), '188.1', 500);
+    $this->assertLevied($this->excise($this->import(new Commodity('2404 19 900 00', 500))), '188.1', 500);
+
+    $this->today = new DateTimeImmutable('2025-01-01');
+    $this->assertLevied($this->excise($this->import(new Commodity('2402 10 000 01', 100))), '188.1', 210);
+    $this->assertLevied($this->excise($this->import(new Commodity('2404 19 900 00', 500))), '188.1', 600);
+});
+
+test('the table\'s tobacco rows before their recorded history are unresolved, not untaxed', function () {
+    foreach (['2023-12-31' => ['2401 10', '2403 19', '2402 10 000 01', '2404 12'], '2024-01-25' => ['2404 12', '2404 19 900 00']] as $day => $codes) {
+        $this->today = new DateTimeImmutable($day);
+        foreach ($codes as $hs) {
+            $duty = $this->excise($this->import(new Commodity($hs, 10)));
+            expect($duty)->toBeInstanceOf(Unresolved::class, "$hs on $day")
+                ->and($duty->basis()->ref)->toBe('188.1')
+                ->and($duty->reason)->toContain($day);
+        }
+    }
+
+    // Goods outside the table stay outside it.
+    $this->today = new DateTimeImmutable('2023-12-31');
+    $this->assertNotTaxable($this->excise($this->import(new Commodity('3926 90', 10))), '188');
+});
+
 /* ── Alcohol (188¹) ── */
 
 test('beer per litre per degree', function () {

@@ -151,6 +151,33 @@ it('dates the tobacco rates from 2024, by Laws №134 and №1114, naming each l
         ->and($restated->notes)->toContain('cigarettes 1.7');
 });
 
+it('dates the 188.1 table\'s tobacco rows from 2024, by Laws №4203 and №134, naming each law', function () {
+    $excise = TaxType::query()->where('code', 'excise')->sole();
+    $rows = fn (string $key) => TableEntry::query()->whereBelongsTo($excise)->inTable('excise.188.1')->where('key', $key)
+        ->orderBy('effective_from')->with('legalAct')->get()
+        ->map(fn (TableEntry $e) => [$e->effective_from?->format('Y-m-d'), $e->effective_until?->format('Y-m-d'), (float) $e->values['rate'], $e->values['unit'], $e->legalAct->number])->all();
+
+    foreach (['2401', '2403'] as $key) {
+        expect($rows($key))->toBe([
+            ['2024-01-01', '2024-06-13', 60.0, 'kg', '3591-IIს'],
+            ['2024-06-13', null, 30.0, 'kg', '4203-XIVმს-Xმპ'],
+        ], $key);
+    }
+    expect($rows('2402 10 000 01'))->toBe([
+        ['2024-01-01', '2025-01-01', 1.9, 'stick', '3591-IIს'],
+        ['2025-01-01', null, 2.1, 'stick', '134-Iმს-XIმპ'],
+    ]);
+    foreach (['2404 12', '2404 19 900'] as $key) {
+        expect($rows($key))->toBe([
+            ['2024-01-26', '2025-01-01', 1.0, 'ml', '3591-IIს'],
+            ['2025-01-01', null, 1.2, 'ml', '134-Iმს-XIმპ'],
+        ], $key);
+    }
+
+    // Rows without a history stay open-ended under the Code.
+    expect($rows('2710 12'))->toBe([[null, null, 500.0, 't', '3591-IIს']]);
+});
+
 it('records the periods the engine counts, by tax', function () {
     $periods = fn (string $tax, string $table) => TaxType::query()->where('code', $tax)->sole()->tableOn($table, '2026-10-30')->keyBy('key');
 
@@ -174,7 +201,8 @@ it('reseeds without duplicating', function () {
     $this->seed(GeorgiaLegislationSeeder::class);
 
     expect(TaxType::query()->count())->toBe(6)->and(LegalAct::query()->count())->toBe(9)
-        ->and(TableEntry::query()->inTable('excise.188.1.tobacco')->count())->toBe(9);
+        ->and(TableEntry::query()->inTable('excise.188.1.tobacco')->count())->toBe(9)
+        ->and(TableEntry::query()->inTable('excise.188.1')->whereIn('key', ['2401', '2402 10 000 01', '2403', '2404 12', '2404 19 900'])->count())->toBe(10);
 });
 
 it('runs the engine on rates from the database', function () {

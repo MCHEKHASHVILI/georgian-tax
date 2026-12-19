@@ -71,11 +71,17 @@ final class IdentifyOperation implements Stage
         };
     }
 
+    /**
+     * Excise goods (188.1, 188¹.1, 188.3): a row of the table in force on the day, or goods the table
+     * lists whatever the day — those with their own rate rules, and tobacco, whose rows are recorded
+     * only from 2024 (2401, 2403, 2404 12, 2404 19 900), so an earlier day is Unresolved, not untaxed.
+     */
     private function isExcisable(Duty $d, Commodity $c): bool
     {
         return $d->table->find($c) !== null
             || $c->isPassengerCar() || $c->isMotorcycle()
-            || $c->startsWith('2402') || $c->startsWith('240411')
+            || $c->startsWith('2401') || $c->startsWith('2402') || $c->startsWith('2403')
+            || $c->startsWith('240411') || $c->startsWith('240412') || $c->startsWith('240419900')
             || $c->startsWith('2203') || $c->startsWith('2204') || $c->startsWith('2205')
             || $c->startsWith('2206') || $c->startsWith('2207') || $c->startsWith('2208')
             || in_array($c->hsCode, [Calls::MOBILE, Calls::FIXED], true);
