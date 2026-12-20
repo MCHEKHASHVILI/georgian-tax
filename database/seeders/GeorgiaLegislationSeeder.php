@@ -36,8 +36,11 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  *                №2590-XIმს-Xმპ of 9 February 2023 (81.3¹, 309.16 from 1 June 2024) with
  *                №3903-XIIIმს-Xმპ of 13 December 2023, which amended it before it took effect;
  *                №4364-XIVმს-Xმპ of 27 June 2024 (81.3³, 98.5 from 1 December 2024); and
- *                the laws that set the tobacco rates: №4203-XIVმს-Xმპ of 29 May 2024 (restated
- *                the 188.1 table's tobacco column from 13 June 2024);
+ *                the laws that set the tobacco rates: №2768-XIმს-Xმპ of 5 April 2023 (188.1¹.გ and
+ *                the e-cigarette liquids' row from 18 April 2023); №4022-XIIIმს-Xმპ of
+ *                15 December 2023 (the 188.1 table's codes from 26 January 2024);
+ *                №4203-XIVმს-Xმპ of 29 May 2024 (restated the 188.1 table's tobacco column
+ *                from 13 June 2024);
  *                №134-Iმს-XIმპ of 13 December 2024 (81.3¹, 98.6 and the tobacco rates from
  *                1 January 2025); №1114-IVმს-XIმპ of 26 November 2025 (the tobacco rates from
  *                1 January 2026)
@@ -54,7 +57,8 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  * (`null`: in force since before the history recorded here); add the history with amend(). The
  * exceptions are the values in ENACTED, whose start is known: each begins on the day the law that
  * set it took effect, and names that law as its act — and the table rows excise.php and
- * excise_rules.php give a history ('from'), each value from its date under the law TABLES_ENACTED names.
+ * excise_rules.php give a history ('from'), each value from its date under the law TABLES_ENACTED names
+ * (a null in the history repeals the row from that date, under that law).
  * Its changes are logged as revisions by "seeder:…", with the consolidation as source.
  *
  * Safe to run again: it replaces what it seeded before for Georgia.
@@ -90,13 +94,17 @@ final class GeorgiaLegislationSeeder extends Seeder
      */
     private const array TABLES_ENACTED = [
         'excise.188.1' => [
-            // 2024-01-01 and 2024-01-26: not named, so the Code's, as for the tobacco rules below.
+            // 2020-07-15 and 2024-01-01: not named, so the Code's, as for the tobacco rules below.
+            '2023-04-18' => '2768-XIმს-Xმპ',   // restated row 12: e-cigarette liquids 0.2 → 1.0
+            '2024-01-26' => '4022-XIIIმს-Xმპ', // renumbered: liquids 3824 90 980 01 → 2404 12, 2404 19 900
             '2024-06-13' => '4203-XIVმს-Xმპ',  // restated the tobacco column: tobacco by weight 60 → 30
             '2025-01-01' => '134-Iმს-XIმპ',    // cigars 2.1, nicotine liquids 1.2
         ],
         'excise.188.1.tobacco' => [
-            // 2024-01-01: not named, so the Code's — the figures as the consolidation of then gave
-            // them, a starting point rather than the law that set them.
+            // 2020-07-15 and 2024-01-01: not named, so the Code's — the figures as the consolidation
+            // of then gave them, a starting point rather than the law that set them.
+            '2023-04-18' => '2768-XIმს-Xმპ',   // added 188.1¹.გ: cigarillos + 30%
+            '2024-01-26' => '4022-XIIIმს-Xმპ', // heated tobacco 2403 99 900 01/02 → 2404 11 000 00
             '2025-01-01' => '134-Iმს-XIმპ',   // replaced the 188.1 table's tobacco column
             '2026-01-01' => '1114-IVმს-XIმპ', // replaced it again, and 188.1¹.ა–ბ; added 188.1¹.ა¹
         ],
@@ -175,6 +183,20 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force on publication (Art. 2). Restated the tobacco column of the 188.1 table: raw, smoking, chewing and snuff tobacco 30 GEL/kg; cigars 1.9 per stick; cigarillos 2.2, cigarettes 1.7 and heated tobacco (2404 11 000 00) 1.7 per 20; nicotine liquids (2404 12, 2404 19 900 00) 1.0 per ml.',
         ]);
 
+        $law2768 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '2768-XIმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2023-04-05', 'published_on' => '2023-04-18', 'effective_on' => '2023-04-18',
+            'url' => 'https://matsne.gov.ge/ka/document/view/5771372', 'amends_id' => $code->id,
+            'notes' => 'In force on publication but for Art. 1.12 and 1.13.ბ, from 1 January 2024 (Art. 2). Art. 1.16: restated row 12 of the 188.1 table (e-cigarette liquids, 3824 90 980 01, 1 GEL per ml), added row 13 and 188.1¹.გ (cigarillos, 2402 10 000 02: the table rate + 30% of the retail price), restated 188.1².',
+        ]);
+
+        $law4022 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '4022-XIIIმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2023-12-15', 'published_on' => '2023-12-28', 'effective_on' => '2024-01-26',
+            'url' => 'https://matsne.gov.ge/ka/document/view/6003250', 'amends_id' => $code->id,
+            'notes' => 'Art. 1.16 (Art. 188) in force on the 30th day after publication (Art. 2.3), the day the consolidated publication 218 dates 26 January 2024; the rest mostly on publication (Art. 2.1–2). Replaced the HS codes of the 188.1 table: heated tobacco 2403 99 900 01/02 → 2404 11 000 00 (1.7 per 20), e-cigarette liquids 3824 90 980 01 → 2404 12 000 00 and 2404 19 900 00 (1.0 per ml).',
+        ]);
+
         $law2590 = LegalAct::query()->create([
             'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '2590-XIმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
             'issuer' => 'Parliament of Georgia', 'adopted_on' => '2023-02-09', 'effective_on' => '2024-06-01',
@@ -196,7 +218,7 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force from 1 December 2024 (Art. 2). Added 80.7¹, 81.3³ (5%), 82.1.ძ¹, 97.9³ and 98.5 (5%), the part from foreign citizens; restated 80.8, 81.3¹, 97.1, 97.9, 97.9², 98.1, 135.3, 153.1.ა, 153.10–11 and 309.16.',
         ]);
 
-        return [$code, ['2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203]];
+        return [$code, ['2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203, '2768-XIმს-Xმპ' => $law2768, '4022-XIIIმს-Xმპ' => $law4022]];
     }
 
     /** @return array<string, TaxType> by code */
@@ -305,7 +327,7 @@ final class GeorgiaLegislationSeeder extends Seeder
             $add($taxes['excise'], 'excise.188.1', '188.1', (string) $prefix, [...$fixed, 'rate' => (float) $history[$first]], $first, $by($first));
 
             foreach (array_slice($history, 1, preserve_keys: true) as $from => $figure) {
-                $later[] = [$taxes['excise'], (string) $prefix, ['table' => 'excise.188.1', 'values' => [...$fixed, 'rate' => (float) $figure]], $from, $by($from), '188.1'];
+                $later[] = [$taxes['excise'], (string) $prefix, ['table' => 'excise.188.1', 'values' => $figure === null ? null : [...$fixed, 'rate' => (float) $figure]], $from, $by($from), '188.1'];
             }
         }
 
@@ -326,7 +348,7 @@ final class GeorgiaLegislationSeeder extends Seeder
                 $add($taxes['excise'], $table, $values['article'], (string) $key, [...$fixed, ...$history[$first]], $first, $by($first));
 
                 foreach (array_slice($history, 1, preserve_keys: true) as $from => $figures) {
-                    $later[] = [$taxes['excise'], (string) $key, ['table' => $table, 'values' => [...$fixed, ...$figures]], $from, $by($from), $values['article']];
+                    $later[] = [$taxes['excise'], (string) $key, ['table' => $table, 'values' => $figures === null ? null : [...$fixed, ...$figures]], $from, $by($from), $values['article']];
                 }
             }
         }
@@ -371,6 +393,13 @@ final class GeorgiaLegislationSeeder extends Seeder
         }
 
         foreach ($later as [$tax, $key, $values, $from, $by, $article]) {
+            if ($values['values'] === null) {
+                // A null in the history: the law removed the row from that day.
+                $before = date('Y-m-d', strtotime("$from -1 day"));
+                TableEntry::inForceFor($tax, $key, $before, ['table' => $values['table']])?->repeal($from, $by);
+                continue;
+            }
+
             TableEntry::amend($tax, $key, $values, from: $from, by: $by, article: $article);
         }
     }

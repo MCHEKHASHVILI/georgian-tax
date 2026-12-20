@@ -282,15 +282,60 @@ test('local quota cigarettes in 2024 pay as other cigarettes', function () {
     expect(implode(' ', $duty->notes))->toContain('188.1¹.ა¹');
 });
 
-test('cigarettes before 2024 are unresolved, their rates not recorded', function () {
-    $this->today = new DateTimeImmutable('2023-12-31');
+test('from 15 July 2020 cigarettes and heated tobacco pay 1.70 per 20 plus 30 percent', function () {
+    // Consolidated publications 167 (15/07/2020), 173, 194 and 206; heated tobacco was 2403 99 900 01/02
+    // until Law №4022-XIIIმს-Xმპ renumbered it 2404 11 000 00 from 26 January 2024.
+    foreach (['2020-07-15', '2023-04-17', '2023-12-31', '2024-01-25'] as $day) {
+        $this->today = new DateTimeImmutable($day);
 
-    foreach (['2402 20', '2404 11 000 00', '2402 10 000 02'] as $hs) {
+        $this->assertLevied($this->excise($this->import(new Commodity('2402 20', 10_000, retailPricePer20: 8))), '188.1¹.ა', 2050);
+        foreach (['2403 99 900 01', '2403 99 900 02'] as $hs) {
+            $this->assertLevied($this->excise($this->import(new Commodity($hs, 10_000, retailPricePer20: 8))), '188.1¹.ბ', 2050);
+        }
+    }
+});
+
+test('from Law №4022, 2403 99 900 is tobacco by weight again', function () {
+    $this->today = new DateTimeImmutable('2024-01-26');
+
+    // 10 kg × 60
+    $this->assertLevied($this->excise($this->import(new Commodity('2403 99 900 02', 10))), '188.1', 600);
+});
+
+test('cigarillos paid the 188.1 table alone until Law №2768 added 188.1¹.გ on 18 April 2023', function () {
+    $this->today = new DateTimeImmutable('2023-04-17');
+
+    // 10 × 2.20, no retail price needed
+    $duty = $this->excise($this->import(new Commodity('2402 10 000 02', 200)));
+    $this->assertLevied($duty, '188.1', 22);
+    expect(implode(' ', $duty->notes))->toContain('rate alone');
+
+    $this->today = new DateTimeImmutable('2020-07-15');
+    $this->assertLevied($this->excise($this->import(new Commodity('2402 10 000 02', 200, retailPricePer20: 10))), '188.1', 22);
+
+    // 10 × 2.20 + 10 × 10 × 30%
+    $this->today = new DateTimeImmutable('2023-04-18');
+    $this->assertLevied($this->excise($this->import(new Commodity('2402 10 000 02', 200, retailPricePer20: 10))), '188.1¹.გ', 52);
+});
+
+test('cigarettes before 15 July 2020 are unresolved, their rates not recorded', function () {
+    $this->today = new DateTimeImmutable('2020-07-14');
+
+    foreach (['2402 20', '2402 10 000 02'] as $hs) {
         $duty = $this->excise($this->import(new Commodity($hs, 200, retailPricePer20: 8)));
         expect($duty)->toBeInstanceOf(Unresolved::class)
             ->and($duty->basis()->ref)->toStartWith('188.1¹')
-            ->and($duty->reason)->toContain('2023-12-31');
+            ->and($duty->reason)->toContain('2020-07-14');
     }
+
+    // Heated tobacco of then falls to the table, which has no 2403 row either.
+    $duty = $this->excise($this->import(new Commodity('2403 99 900 01', 200, retailPricePer20: 8)));
+    expect($duty)->toBeInstanceOf(Unresolved::class)->and($duty->basis()->ref)->toBe('188.1');
+
+    // 2404 11 000 00 is read from 2024 only.
+    $this->today = new DateTimeImmutable('2023-12-31');
+    $duty = $this->excise($this->import(new Commodity('2404 11 000 00', 200, retailPricePer20: 8)));
+    expect($duty)->toBeInstanceOf(Unresolved::class)->and($duty->basis()->ref)->toStartWith('188.1¹');
 });
 
 test('cigarettes need a retail price', function () {
@@ -326,8 +371,31 @@ test('cigars and nicotine liquids before Law №134: 1.9 per stick and 1.0 per m
     $this->assertLevied($this->excise($this->import(new Commodity('2404 19 900 00', 500))), '188.1', 600);
 });
 
+test('from 15 July 2020: tobacco by weight 60 per kg, cigars 1.9 per stick', function () {
+    foreach (['2020-07-15', '2023-12-31'] as $day) {
+        $this->today = new DateTimeImmutable($day);
+        foreach (['2401 10', '2403 19'] as $hs) {
+            $this->assertLevied($this->excise($this->import(new Commodity($hs, 10))), '188.1', 600);
+        }
+        $this->assertLevied($this->excise($this->import(new Commodity('2402 10 000 01', 100))), '188.1', 190);
+    }
+});
+
+test('e-cigarette liquids: 0.2 per ml as 3824 90 980 01, 1.0 from Law №2768, renumbered by Law №4022', function () {
+    foreach (['2020-07-15' => 100, '2023-04-17' => 100, '2023-04-18' => 500, '2024-01-25' => 500] as $day => $gel) {
+        $this->today = new DateTimeImmutable($day);
+        $this->assertLevied($this->excise($this->import(new Commodity('3824 90 980 01', 500))), '188.1', $gel);
+    }
+
+    // From 26 January 2024 the liquids are 2404 12 and 2404 19 900; the old code has no row.
+    $this->today = new DateTimeImmutable('2024-01-26');
+    $this->assertLevied($this->excise($this->import(new Commodity('2404 12', 500))), '188.1', 500);
+    $duty = $this->excise($this->import(new Commodity('3824 90 980 01', 500)));
+    expect($duty)->toBeInstanceOf(Unresolved::class)->and($duty->reason)->toContain('2024-01-26');
+});
+
 test('the table\'s tobacco rows before their recorded history are unresolved, not untaxed', function () {
-    foreach (['2023-12-31' => ['2401 10', '2403 19', '2402 10 000 01', '2404 12'], '2024-01-25' => ['2404 12', '2404 19 900 00']] as $day => $codes) {
+    foreach (['2020-07-14' => ['2401 10', '2403 19', '2402 10 000 01', '2404 12', '3824 90 980 01'], '2024-01-25' => ['2404 12', '2404 19 900 00']] as $day => $codes) {
         $this->today = new DateTimeImmutable($day);
         foreach ($codes as $hs) {
             $duty = $this->excise($this->import(new Commodity($hs, 10)));
@@ -338,7 +406,7 @@ test('the table\'s tobacco rows before their recorded history are unresolved, no
     }
 
     // Goods outside the table stay outside it.
-    $this->today = new DateTimeImmutable('2023-12-31');
+    $this->today = new DateTimeImmutable('2020-07-14');
     $this->assertNotTaxable($this->excise($this->import(new Commodity('3926 90', 10))), '188');
 });
 

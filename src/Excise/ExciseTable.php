@@ -10,11 +10,12 @@ use GeorgianTax\Domain\Goods\Commodity;
 /**
  * The Art. 188.1 table as configuration, matched by the longest HS prefix. A row whose history is
  * known gives it under 'from' (effective-from date => GEL per unit); on() picks the day's rate, and
- * leaves the row out before its first date. Without on(), a row has the rate it gives itself (today's).
+ * leaves the row out before its first date, and from a date whose figure is null (a row the law
+ * removed). Without on(), a row has the rate it gives itself (today's), unless its history ends in null.
  */
 final readonly class ExciseTable
 {
-    /** @param array<string, array{0: string, 1: float, 2: string, from?: array<string, float>}> $rows HS prefix => [unit, GEL per unit, description] */
+    /** @param array<string, array{0: string, 1: float, 2: string, from?: array<string, float|null>}> $rows HS prefix => [unit, GEL per unit, description] */
     public function __construct(private array $rows) {}
 
     /** The table as it stood on $day: rows without a 'from' history (the database's, already of the day) are kept as they are. */
@@ -57,7 +58,16 @@ final readonly class ExciseTable
     {
         $best = null;
 
-        foreach ($this->rows as $prefix => [$unit, $rate, $description]) {
+        foreach ($this->rows as $prefix => $row) {
+            [$unit, $rate, $description] = $row;
+            if (isset($row['from'])) {
+                $history = $row['from'];
+                ksort($history);
+                if (end($history) === null) {
+                    continue;
+                }
+            }
+
             $digits = preg_replace('/\D/', '', (string) $prefix);
 
             if ($commodity->startsWith($digits) && strlen($digits) > strlen($best['prefix'] ?? '')) {

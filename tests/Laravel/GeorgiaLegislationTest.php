@@ -28,9 +28,9 @@ it('records the Tax Code and the acts around it', function () {
     $code = LegalAct::query()->ofCountry('GE')->where('number', '3591-IIს')->sole();
 
     expect($code->effective_on->format('Y-m-d'))->toBe('2011-01-01')
-        ->and($code->amendments->pluck('number')->sort()->values()->all())->toBe(['1114-IVმს-XIმპ', '134-Iმს-XIმპ', '2590-XIმს-Xმპ', '4203-XIVმს-Xმპ', '4364-XIVმს-Xმპ', '6942'])
+        ->and($code->amendments->pluck('number')->sort()->values()->all())->toBe(['1114-IVმს-XIმპ', '134-Iმს-XIმპ', '2590-XIმს-Xმპ', '2768-XIმს-Xმპ', '4022-XIIIმს-Xმპ', '4203-XIVმს-Xმპ', '4364-XIVმს-Xმპ', '6942'])
         ->and($code->citation())->toBe('Tax Code of Georgia №3591-IIს of 17.09.2010')
-        ->and(LegalAct::query()->ofCountry('GE')->count())->toBe(9);
+        ->and(LegalAct::query()->ofCountry('GE')->count())->toBe(11);
 
     // №3903-XIIIმს-Xმპ amended №2590-XIმს-Xმპ before it took effect.
     $law2590 = LegalAct::query()->ofCountry('GE')->where('number', '2590-XIმს-Xმპ')->sole();
@@ -121,22 +121,25 @@ it('loads the excise, import and land tables', function () {
         ->and($caps['202.5']->article)->toBe('202.5');
 });
 
-it('dates the tobacco rates from 2024, by Laws №134 and №1114, naming each law', function () {
+it('dates the tobacco rates from 15 July 2020, by Laws №2768, №4022, №134 and №1114, naming each law', function () {
     $excise = TaxType::query()->where('code', 'excise')->sole();
     $rows = fn (string $key) => TableEntry::query()->whereBelongsTo($excise)->inTable('excise.188.1.tobacco')->where('key', $key)
         ->orderBy('effective_from')->with('legalAct')->get()
         ->map(fn (TableEntry $e) => [$e->effective_from?->format('Y-m-d'), $e->effective_until?->format('Y-m-d'), $e->values['rate'], $e->values['percent'], $e->legalAct->number, $e->article])->all();
 
     expect($rows('cigarettes'))->toBe([
-        ['2024-01-01', '2025-01-01', 1.7, 30, '3591-IIს', '188.1¹.ა'],
+        ['2020-07-15', '2025-01-01', 1.7, 30, '3591-IIს', '188.1¹.ა'],
         ['2025-01-01', '2026-01-01', 1.9, 30, '134-Iმს-XIმპ', '188.1¹.ა'],
         ['2026-01-01', null, 2.75, 20, '1114-IVმს-XIმპ', '188.1¹.ა'],
     ])->and($rows('heated'))->toBe([
         ['2024-01-01', '2025-01-01', 1.7, 30, '3591-IIს', '188.1¹.ბ'],
         ['2025-01-01', '2026-01-01', 1.85, 30, '134-Iმს-XIმპ', '188.1¹.ბ'],
         ['2026-01-01', null, 2.7, 20, '1114-IVმს-XIმპ', '188.1¹.ბ'],
+    ])->and($rows('heated_2403'))->toBe([
+        ['2020-07-15', '2024-01-26', 1.7, 30, '3591-IIს', '188.1¹.ბ'],
     ])->and($rows('cigarillos'))->toBe([
-        ['2024-01-01', '2025-01-01', 2.2, 30, '3591-IIს', '188.1¹.გ'],
+        ['2020-07-15', '2023-04-18', 2.2, 0, '3591-IIს', '188.1¹.გ'],
+        ['2023-04-18', '2025-01-01', 2.2, 30, '2768-XIმს-Xმპ', '188.1¹.გ'],
         ['2025-01-01', null, 2.4, 30, '134-Iმს-XIმპ', '188.1¹.გ'],
     ])
         ->and($rows('local_quota'))->toBe([['2026-01-01', null, 1.3, 15, '1114-IVმს-XIმპ', '188.1¹.ა¹']]);
@@ -149,9 +152,22 @@ it('dates the tobacco rates from 2024, by Laws №134 and №1114, naming each l
     expect($restated->effective_on->format('Y-m-d'))->toBe('2024-06-13')
         ->and($restated->adopted_on->format('Y-m-d'))->toBe('2024-05-29')
         ->and($restated->notes)->toContain('cigarettes 1.7');
+
+    $heated = TableEntry::query()->inTable('excise.188.1.tobacco')->where('key', 'heated_2403')->with('repealedBy')->sole();
+    expect($heated->repealedBy->number)->toBe('4022-XIIIმს-Xმპ');
+
+    $added = LegalAct::query()->ofCountry('GE')->where('number', '2768-XIმს-Xმპ')->sole();
+    expect($added->effective_on->format('Y-m-d'))->toBe('2023-04-18')
+        ->and($added->adopted_on->format('Y-m-d'))->toBe('2023-04-05')
+        ->and($added->notes)->toContain('188.1¹.გ');
+
+    $renumbered = LegalAct::query()->ofCountry('GE')->where('number', '4022-XIIIმს-Xმპ')->sole();
+    expect($renumbered->effective_on->format('Y-m-d'))->toBe('2024-01-26')
+        ->and($renumbered->published_on->format('Y-m-d'))->toBe('2023-12-28')
+        ->and($renumbered->notes)->toContain('2404 11 000 00');
 });
 
-it('dates the 188.1 table\'s tobacco rows from 2024, by Laws №4203 and №134, naming each law', function () {
+it('dates the 188.1 table\'s tobacco rows from 15 July 2020, by Laws №2768, №4022, №4203 and №134, naming each law', function () {
     $excise = TaxType::query()->where('code', 'excise')->sole();
     $rows = fn (string $key) => TableEntry::query()->whereBelongsTo($excise)->inTable('excise.188.1')->where('key', $key)
         ->orderBy('effective_from')->with('legalAct')->get()
@@ -159,20 +175,24 @@ it('dates the 188.1 table\'s tobacco rows from 2024, by Laws №4203 and №134,
 
     foreach (['2401', '2403'] as $key) {
         expect($rows($key))->toBe([
-            ['2024-01-01', '2024-06-13', 60.0, 'kg', '3591-IIს'],
+            ['2020-07-15', '2024-06-13', 60.0, 'kg', '3591-IIს'],
             ['2024-06-13', null, 30.0, 'kg', '4203-XIVმს-Xმპ'],
         ], $key);
     }
     expect($rows('2402 10 000 01'))->toBe([
-        ['2024-01-01', '2025-01-01', 1.9, 'stick', '3591-IIს'],
+        ['2020-07-15', '2025-01-01', 1.9, 'stick', '3591-IIს'],
         ['2025-01-01', null, 2.1, 'stick', '134-Iმს-XIმპ'],
     ]);
     foreach (['2404 12', '2404 19 900'] as $key) {
         expect($rows($key))->toBe([
-            ['2024-01-26', '2025-01-01', 1.0, 'ml', '3591-IIს'],
+            ['2024-01-26', '2025-01-01', 1.0, 'ml', '4022-XIIIმს-Xმპ'],
             ['2025-01-01', null, 1.2, 'ml', '134-Iმს-XIმპ'],
         ], $key);
     }
+    expect($rows('3824 90 980 01'))->toBe([
+        ['2020-07-15', '2023-04-18', 0.2, 'ml', '3591-IIს'],
+        ['2023-04-18', '2024-01-26', 1.0, 'ml', '2768-XIმს-Xმპ'],
+    ]);
 
     // Rows without a history stay open-ended under the Code.
     expect($rows('2710 12'))->toBe([[null, null, 500.0, 't', '3591-IIს']]);
@@ -200,9 +220,9 @@ it('records the thresholds the engine draws lines at', function () {
 it('reseeds without duplicating', function () {
     $this->seed(GeorgiaLegislationSeeder::class);
 
-    expect(TaxType::query()->count())->toBe(6)->and(LegalAct::query()->count())->toBe(9)
-        ->and(TableEntry::query()->inTable('excise.188.1.tobacco')->count())->toBe(9)
-        ->and(TableEntry::query()->inTable('excise.188.1')->whereIn('key', ['2401', '2402 10 000 01', '2403', '2404 12', '2404 19 900'])->count())->toBe(10);
+    expect(TaxType::query()->count())->toBe(6)->and(LegalAct::query()->count())->toBe(11)
+        ->and(TableEntry::query()->inTable('excise.188.1.tobacco')->count())->toBe(11)
+        ->and(TableEntry::query()->inTable('excise.188.1')->whereIn('key', ['2401', '2402 10 000 01', '2403', '2404 12', '2404 19 900', '3824 90 980 01'])->count())->toBe(12);
 });
 
 it('runs the engine on rates from the database', function () {

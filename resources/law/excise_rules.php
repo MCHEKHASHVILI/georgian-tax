@@ -13,16 +13,24 @@
  *
  * A row whose history is known gives it under 'from': effective-from date => the figures that
  * changed ('rate', 'percent'), the latest on or before the day applying; before its first date the
- * row is not in force. The tobacco rows have it:
- *   - on 1 January 2024 the 188.1 table gave cigarettes 1.7, heated tobacco 1.7 and cigarillos 2.2
- *     per 20, and 188.1¹.ა–გ added 30% of the retail price to each (consolidated publication
- *     matsne 1043717 publication 218, which holds the amendments to Law №4022 of 15.12.2023).
- *     Law №4022 renumbered the table's HS codes from 26 January 2024 (heated tobacco to
- *     2404 11 000 00, was 2403 99 900 01/02), the rates unchanged; Law №4203-XIVმს-Xმპ of
- *     29.05.2024 (matsne 6177582, in force on publication, 13.06.2024) restated the tobacco column
- *     with these three figures unchanged. Those are the only 2024 laws in 188's amendment list
- *     before №134 (publication 228). 1 January 2024 is where the reading starts, not when the
- *     figures began: an earlier day has no row;
+ * row is not in force; null figures end the row from that date. The tobacco rows have it:
+ *   - from 15 July 2020 the 188.1 table gave cigarettes 1.7, heated tobacco (capsules and the like
+ *     2403 99 900 01, non-combustion sticks 2403 99 900 02) 1.7 and cigarillos 2.2 per 20, and
+ *     188.1¹.ა–ბ added 30% of the retail price to cigarettes and heated tobacco — cigarillos had no
+ *     share (consolidated publication matsne 1043717 publication 167, in force 15/07/2020–16/09/2020,
+ *     whose amendment list for 188 ends with Law №6343 of 12.06.2020; publications 173 of 2021 and
+ *     194 of 16/12/2022–09/02/2023 give the same; 188's list has no law between №6343 and №2768).
+ *     15 July 2020 is where the reading starts, not when the figures began: an earlier day has no row;
+ *   - from 18 April 2023, Law №2768-XIმს-Xმპ of 05.04.2023 (matsne 5771372, Art. 1.16.ბ, in force on
+ *     publication, Art. 2) added 188.1¹.გ: cigarillos 2.2 per 20 + 30% of the retail price
+ *     (publication 206 of 04/10/2023–01/11/2023, after Law №2882 of 16.05.2023, gives the same);
+ *   - from 26 January 2024, Law №4022-XIIIმს-Xმპ of 15.12.2023 (matsne 6003250, Art. 1.16, in force
+ *     on the 30th day after its publication of 28.12.2023, Art. 2.3; publication 218's version
+ *     begins that day) moved heated tobacco to 2404 11 000 00, 1.7 per 20 unchanged: the
+ *     `heated_2403` row ends there. The `heated` row (2404 11) is read from 1 January 2024
+ *     (publication 218), the code's own start aside. Law №4203-XIVმს-Xმპ of 29.05.2024 (matsne
+ *     6177582, in force on publication, 13.06.2024) restated the tobacco column with these figures
+ *     unchanged. Those are the only 2024 laws in 188's amendment list before №134 (publication 228);
  *   - from 1 January 2025, Law №134-Iმს-XIმპ of 13.12.2024 (Art. 2) replaced the tobacco column of
  *     the 188.1 table: cigarettes 1.9, heated tobacco 1.85, cigarillos 2.4 per 20; 188.1¹ then added
  *     30% of the retail price to each (consolidated publication of 13/05/2025, matsne 1043717
@@ -30,7 +38,7 @@
  *   - from 1 January 2026, Law №1114-IVმს-XIმპ of 26.11.2025 (Art. 2) replaced the column again
  *     (cigarettes 2.75, local quota cigarettes 1.3, heated tobacco 2.70, cigarillos 2.4) and
  *     188.1¹.ა–ბ (20%), adding 188.1¹.ა¹ (15%); 188.1¹.გ (30%) unchanged.
- * The rates before 2024 are not at hand.
+ * The rates before 15 July 2020 are not at hand.
  */
 
 return [
@@ -68,7 +76,7 @@ return [
     // 'rate' per 20 from the 188.1 table, plus 'percent' of the retail price per 20 (188.1¹).
     'excise.188.1.tobacco' => [
         'cigarettes'  => ['article' => '188.1¹.ა', 'unit' => '20 sticks', 'description' => 'Cigarettes (2402 20)', 'from' => [
-            '2024-01-01' => ['rate' => 1.7, 'percent' => 30],    // publication 218; restated by Law №4203
+            '2020-07-15' => ['rate' => 1.7, 'percent' => 30],    // publications 167, 173, 194, 206, 218; restated by Law №4203
             '2025-01-01' => ['rate' => 1.9, 'percent' => 30],    // Law №134-Iმს-XIმპ
             '2026-01-01' => ['rate' => 2.75, 'percent' => 20],   // Law №1114-IVმს-XIმპ
         ]],
@@ -80,8 +88,14 @@ return [
             '2025-01-01' => ['rate' => 1.85, 'percent' => 30],   // Law №134-Iმს-XIმპ
             '2026-01-01' => ['rate' => 2.70, 'percent' => 20],   // Law №1114-IVმს-XIმპ
         ]],
+        'heated_2403' => ['article' => '188.1¹.ბ', 'unit' => '20 sticks', 'description' => 'Heated tobacco, capsules and the like (2403 99 900 01, 2403 99 900 02; until Law №4022)', 'from' => [
+            '2020-07-15' => ['rate' => 1.7, 'percent' => 30],    // publications 167, 173, 194, 206
+            '2024-01-26' => null,                                // Law №4022-XIIIმს-Xმპ: now 2404 11 000 00 ('heated')
+        ]],
+        // Before 188.1¹.გ (Law №2768), the 188.1 table's rate alone: no share of the retail price.
         'cigarillos'  => ['article' => '188.1¹.გ', 'unit' => '20 sticks', 'description' => 'Cigarillos (2402 10 000 02)', 'from' => [
-            '2024-01-01' => ['rate' => 2.2, 'percent' => 30],    // publication 218; restated by Law №4203
+            '2020-07-15' => ['rate' => 2.2, 'percent' => 0],     // publications 167, 173, 194: 188.1 only
+            '2023-04-18' => ['rate' => 2.2, 'percent' => 30],    // Law №2768-XIმს-Xმპ added 188.1¹.გ; publications 206, 218; restated by Law №4203
             '2025-01-01' => ['rate' => 2.4, 'percent' => 30],    // Law №134-Iმს-XIმპ; unchanged by №1114
         ]],
     ],
