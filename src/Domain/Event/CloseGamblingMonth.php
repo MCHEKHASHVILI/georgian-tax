@@ -18,7 +18,7 @@ use Mchekhashvili\Money\Money;
  *
  *   online totalizator          the month's stakes, at 7% (97.9, 309.16)
  *   … foreign citizens playing  stakes less winnings paid to them, at 5% (97.9³, 98.5)
- *   gaming hall, online gambling stakes less winnings paid, at 20% (97.9¹, 98.6)
+ *   gaming hall, online gambling stakes less winnings paid, at 20% (97.9¹, 98.6; 15% in 2024, 98.1)
  *   … online, foreign citizens  stakes less winnings paid to them, at 5% (97.9¹, 98.5)
  *
  * An individual organizer pays income tax on the same objects instead, declared by the 15th of the

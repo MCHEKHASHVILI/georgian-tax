@@ -28,7 +28,13 @@ use OutOfBoundsException;
  *
  * The rates have a history (rates.php): 309.16 as it reads from 1 June 2024, 98.5 from 1 December
  * 2024, when the part from foreign citizens began, 98.6 from 1 January 2025. A month before a rate's
- * first day is Unresolved.
+ * first day is Unresolved, but for 97.9¹'s object before 98.6: Law №3902-XIIIმს-Xმპ of 13.12.2023
+ * (in force from 1 January 2024, its Art. 2) gave 97.9¹ its gaming halls and online gambling on stakes
+ * less winnings, restated 98.1 at 15% "except as provided for by paragraphs 2 and 4" and deleted 98.3
+ * (online games of chance at 10%), so in 2024 that object is taxed at 98.1 (the consolidated
+ * publications 218, 222 and 223 read so; no law touched 97 or 98 between №3902 and №4364, whose 98.1
+ * from 1 December 2024 adds only 98.5 to its exceptions). A month before 2024 is Unresolved: 97.9¹
+ * and 98.3 read otherwise then, a text not recorded here.
  *
  * None of these is grossed up — 97.10 grosses up the objects of 97.1–3 only. The reporting period is
  * the calendar month (135.3–4), declared and paid by the 15th of the next (153.10, 309.16).
@@ -47,6 +53,9 @@ use OutOfBoundsException;
 #[Article('97.9–9³', 'Profit tax object of gambling organizers')]
 final class AssessGamblingMonth implements Stage
 {
+    /** Law №3902-XIIIმს-Xმპ, Art. 2: 97.9¹'s object and 98.1 as read here, from 1 January 2024. */
+    private const string FROM = '2024-01-01';
+
     public function handle(Outflow $o, Closure $next): Outcome
     {
         $event = $o->event;
@@ -71,10 +80,27 @@ final class AssessGamblingMonth implements Stage
         $period = $monthEnd->format('Y-m');
         $cite = new Citation($rateArticle, $rateName);
 
+        $rateNotes = [];
+
         try {
             $rate = $o->rates->rate($rateArticle, $monthEnd);
         } catch (OutOfBoundsException) {
-            return $o->unresolved($cite, "No rate $rateArticle is in force on {$monthEnd->format('Y-m-d')}.");
+            if ($rateArticle !== '98.6') {
+                return $o->unresolved($cite, "No rate $rateArticle is in force on {$monthEnd->format('Y-m-d')}.");
+            }
+
+            if ($monthEnd->format('Y-m-01') < self::FROM) {
+                return $o->unresolved($objectCite, "Before 1 January 2024 (Law №3902-XIIIმს-Xმპ) 97.9¹ and 98 read otherwise — 98.3 then taxed online games of chance at 10% — a text not recorded here.");
+            }
+
+            try {
+                $rate = $o->rates->rate('98.1', $monthEnd);
+            } catch (OutOfBoundsException) {
+                return $o->unresolved($cite, "Neither 98.6 nor 98.1 is in force on {$monthEnd->format('Y-m-d')}.");
+            }
+
+            $cite = new Citation('98.1', 'Profit tax rate');
+            $rateNotes = ["98.6 is not in force on {$monthEnd->format('Y-m-d')}: 97.9¹'s object is taxed at 98.1, whose exceptions (98.2, 98.4; 98.5 from 1 December 2024) do not reach it."];
         }
 
         $players = $event->foreignPlayers ? ' from players who are foreign citizens' : '';
@@ -95,7 +121,7 @@ final class AssessGamblingMonth implements Stage
 
         return new Taxable(
             Outflow::TAX, $cite, $organizer, $base, $rate, $base->percent($rate->percent),
-            Collection::MonthlyDeclaration, null, $due, $notes, countsAsTurnover: false,
+            Collection::MonthlyDeclaration, null, $due, [...$notes, ...$rateNotes], countsAsTurnover: false,
         );
     }
 

@@ -26,8 +26,9 @@ use OutOfBoundsException;
  *   - an online totalizator on the month's stakes, at 7% (309.16, which names income tax too);
  *   - its part from foreign citizens on stakes less winnings paid to them, at 5% (80.7¹, 81.3³).
  *
- * The rates have a history (rates.php): 81.3¹ and 309.16 as they read from 1 June 2024 (15% then,
- * 20% from 1 January 2025), 81.3³ from 1 December 2024, when the part from foreign citizens began.
+ * The rates have a history (rates.php): 81.3¹ from 1 January 2024 (15%, Law №3902-XIIIმს-Xმპ; 15%
+ * again as Law №2590-XIმს-Xმპ restated it from 1 June 2024; 20% from 1 January 2025), 309.16 as it
+ * reads from 1 June 2024, 81.3³ from 1 December 2024, when the part from foreign citizens began.
  * A month before a rate's first day is Unresolved.
  *
  * The reporting period is the calendar month (135.3–4), declared by the 15th of the next (153.11 for

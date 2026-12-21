@@ -33,6 +33,7 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  *   legal acts   the Tax Code of 17 September 2010 (№3591-IIს, in force 1 January 2011, Art. 310.1),
  *                the 2004 Tax Code it repealed (Art. 310.2.ა), Law №6942 of 15 July 2020,
  *                the latest amendment of Art. 6, and the laws that set the gambling rates:
+ *                №3902-XIIIმს-Xმპ of 13 December 2023 (81.3¹, 97.9¹, 98.1 from 1 January 2024);
  *                №2590-XIმს-Xმპ of 9 February 2023 (81.3¹, 309.16 from 1 June 2024) with
  *                №3903-XIIIმს-Xმპ of 13 December 2023, which amended it before it took effect;
  *                №4364-XIVმს-Xმპ of 27 June 2024 (81.3³, 98.5 from 1 December 2024); and
@@ -78,7 +79,8 @@ final class GeorgiaLegislationSeeder extends Seeder
      */
     private const array ENACTED = [
         '81.3¹' => [
-            '2024-06-01' => '2590-XIმს-Xმპ', // restated, 15% (the earlier text is not at hand)
+            '2024-01-01' => '3902-XIIIმს-Xმპ', // restated, 15% (the earlier text is not at hand)
+            '2024-06-01' => '2590-XIმს-Xმპ',   // restated, 15%
             '2025-01-01' => '134-Iმს-XIმპ',  // replaced, 20%
         ],
         '309.16' => ['2024-06-01' => '2590-XIმს-Xმპ'], // restated, 7% (the earlier text is not at hand)
@@ -211,6 +213,13 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force on publication (Art. 2). Amended Art. 1 of Law №2590-XIმს-Xმპ before it took effect, giving 81.3¹ its 15%.',
         ]);
 
+        $law3902 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '3902-XIIIმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2023-12-13', 'published_on' => '2023-12-25', 'effective_on' => '2024-01-01',
+            'url' => 'https://matsne.gov.ge/ka/document/view/5997227', 'amends_id' => $code->id,
+            'notes' => 'In force from 1 January 2024 (Art. 2). Restated 80.7–8, 81.3¹ (15%), 81.3², 82.1.ძ, 97.9¹ (a gaming hall\'s or online gambling\'s stakes less winnings), 98.1 (15%, but for 98.2 and 98.4), 135.4 (the calendar month) and 154.1.ე; deleted 98.3 (online games of chance, 10%).',
+        ]);
+
         $law4364 = LegalAct::query()->create([
             'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '4364-XIVმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
             'issuer' => 'Parliament of Georgia', 'adopted_on' => '2024-06-27', 'published_on' => '2024-07-11', 'effective_on' => '2024-12-01',
@@ -218,7 +227,7 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force from 1 December 2024 (Art. 2). Added 80.7¹, 81.3³ (5%), 82.1.ძ¹, 97.9³ and 98.5 (5%), the part from foreign citizens; restated 80.8, 81.3¹, 97.1, 97.9, 97.9², 98.1, 135.3, 153.1.ა, 153.10–11 and 309.16.',
         ]);
 
-        return [$code, ['2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203, '2768-XIმს-Xმპ' => $law2768, '4022-XIIIმს-Xმპ' => $law4022]];
+        return [$code, ['3902-XIIIმს-Xმპ' => $law3902, '2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203, '2768-XIმს-Xმპ' => $law2768, '4022-XIIIმს-Xმპ' => $law4022]];
     }
 
     /** @return array<string, TaxType> by code */

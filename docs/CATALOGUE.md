@@ -100,7 +100,7 @@ The recipient may file by 1 April for a recalculation on net income (134.3–134
 | Gain on selling any other asset | 20% | Monthly, by the 15th | 81.1, 153.12 |
 | Gift received | 20% | Annual | 80.1, 153.6 |
 | Gift or inheritance from III/IV-order heirs above 150,000 GEL | 20% | Paid over 2 years | 82.1.ი, 153.7 |
-| An individual's gaming hall or online gambling month (`CloseGamblingMonth`) | 20% of stakes less winnings paid | Monthly, by the 15th; not in the annual declaration (153.1.ა) | 80.7, 81.3¹, 153.11 |
+| An individual's gaming hall or online gambling month (`CloseGamblingMonth`) | 20% of stakes less winnings paid (15% in 2024) | Monthly, by the 15th; not in the annual declaration (153.1.ა) | 80.7, 81.3¹, 153.11 |
 | … online gambling, players who are foreign citizens | 5% of stakes less winnings paid | Monthly, by the 15th | 80.7, 81.3³, 153.11 |
 | An individual's online totalizator month | 7% of the month's stakes; winnings not deducted | Monthly, by the 15th, paid then | 309.16 (read over 82.1.ძ, which 309.16 would otherwise leave without effect) |
 | … players who are foreign citizens | 5% of stakes less winnings paid | Monthly, by the 15th | 80.7¹, 81.3³, 153.11 |
@@ -499,7 +499,7 @@ A company, organization or Georgian PE closing a calendar month of one gambling 
 
 | Case | Profit tax | Article |
 |---|---|---|
-| Gaming hall, or online gambling | 20% of stakes less winnings | 97.9¹, 98.6 |
+| Gaming hall, or online gambling | 20% of stakes less winnings (in 2024, 15% under 98.1) | 97.9¹, 98.6 |
 | Online gambling, players who are foreign citizens | 5% of stakes less winnings | 97.9¹, 98.5 |
 | Online totalizator | 7% of the month's stakes; winnings not deducted | 97.9, 309.16 |
 | Online totalizator, players who are foreign citizens | 5% of stakes less winnings | 97.9³, 98.5 |
@@ -516,11 +516,12 @@ The rates are dated by the laws that set them (each law's Art. 2):
 
 | From | Law | Rates |
 |---|---|---|
+| 1 January 2024 | №3902-XIIIმს-Xმპ of 13.12.2023 | restated 97.9¹ (a gaming hall's or online gambling's stakes less winnings), 98.1 (15%, but for 98.2 and 98.4 — so 97.9¹'s object at 15%), 81.3¹ (an individual's, 15%), 80.7 and 135.4 (the calendar month); deleted 98.3 (online games of chance, 10%) |
 | 1 June 2024 | №2590-XIმს-Xმპ of 09.02.2023 (amended before it took effect by №3903-XIIIმს-Xმპ of 13.12.2023) | restated 309.16 (an online totalizator, 7% of stakes) and 81.3¹ (an individual's gaming hall or online gambling, 15%), and 97.9–9¹, 80.7 (the monthly object) |
 | 1 December 2024 | №4364-XIVმს-Xმპ of 27.06.2024 | added 98.5 and 81.3³ (5%, the part from foreign citizens), 97.9³ and 80.7¹; restated 309.16 and 81.3¹, rates unchanged |
 | 1 January 2025 | №134-Iმს-XIმპ of 13.12.2024 | added 98.6 (a company's gaming hall or online gambling, 20%); replaced 81.3¹ (20%) |
 
-A month before a rate's first day answers Unresolved: an online totalizator's month before June 2024, a foreign-citizen part before December 2024 (before then such players were not a part of their own), a company's gaming hall or online gambling before 2025 (how 97.9¹'s object was taxed from June to December 2024, the Code's text of then would tell; not recorded here), and an individual's before June 2024.
+A month before a rate's first day answers Unresolved: an online totalizator's month before June 2024, a foreign-citizen part before December 2024 (before then such players were not a part of their own), and a company's or an individual's gaming hall or online gambling before 2024 (97.9¹ and 98.3 read otherwise then, a text not recorded here). A company's such month in 2024 is taxed at 98.1's 15%, the outcome citing 98.1 and its notes saying why: 98.6 began in 2025, and no law touched 97 or 98 between №3902 and №4364 (consolidated publications 218, 222, 223).
 
 Not modelled: counting which dividend the gambling profit funds (97.9²) — the caller tags it; a company's other business is taxed under 97.1 as any company's.
 

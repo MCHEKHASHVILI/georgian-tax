@@ -28,9 +28,9 @@ it('records the Tax Code and the acts around it', function () {
     $code = LegalAct::query()->ofCountry('GE')->where('number', '3591-IIს')->sole();
 
     expect($code->effective_on->format('Y-m-d'))->toBe('2011-01-01')
-        ->and($code->amendments->pluck('number')->sort()->values()->all())->toBe(['1114-IVმს-XIმპ', '134-Iმს-XIმპ', '2590-XIმს-Xმპ', '2768-XIმს-Xმპ', '4022-XIIIმს-Xმპ', '4203-XIVმს-Xმპ', '4364-XIVმს-Xმპ', '6942'])
+        ->and($code->amendments->pluck('number')->sort()->values()->all())->toBe(['1114-IVმს-XIმპ', '134-Iმს-XIმპ', '2590-XIმს-Xმპ', '2768-XIმს-Xმპ', '3902-XIIIმს-Xმპ', '4022-XIIIმს-Xმპ', '4203-XIVმს-Xმპ', '4364-XIVმს-Xმპ', '6942'])
         ->and($code->citation())->toBe('Tax Code of Georgia №3591-IIს of 17.09.2010')
-        ->and(LegalAct::query()->ofCountry('GE')->count())->toBe(11);
+        ->and(LegalAct::query()->ofCountry('GE')->count())->toBe(12);
 
     // №3903-XIIIმს-Xმპ amended №2590-XIმს-Xმპ before it took effect.
     $law2590 = LegalAct::query()->ofCountry('GE')->where('number', '2590-XIმს-Xმპ')->sole();
@@ -45,13 +45,15 @@ it('starts the gambling rates on the days their laws took effect, naming each la
 
     expect($law('134-Iმს-XIმპ')->effective_on->format('Y-m-d'))->toBe('2025-01-01')
         ->and($law('134-Iმს-XIმპ')->adopted_on->format('Y-m-d'))->toBe('2024-12-13')
+        ->and($law('3902-XIIIმს-Xმპ')->effective_on->format('Y-m-d'))->toBe('2024-01-01')
+        ->and($law('3902-XIIIმს-Xმპ')->amends->number)->toBe('3591-IIს')
         ->and($law('4364-XIVმს-Xმპ')->effective_on->format('Y-m-d'))->toBe('2024-12-01')
         ->and($law('4364-XIVმს-Xმპ')->adopted_on->format('Y-m-d'))->toBe('2024-06-27');
 
     // [tax, article, [first day => [percent, law]], the day before]
     $histories = [
         [$profit, '98.6', ['2025-01-01' => [20.0, '134-Iმს-XIმპ']], '2024-12-31'],
-        [$income, '81.3¹', ['2024-06-01' => [15.0, '2590-XIმს-Xმპ'], '2025-01-01' => [20.0, '134-Iმს-XIმპ']], '2024-05-31'],
+        [$income, '81.3¹', ['2024-01-01' => [15.0, '3902-XIIIმს-Xმპ'], '2024-06-01' => [15.0, '2590-XIმს-Xმპ'], '2025-01-01' => [20.0, '134-Iმს-XIმპ']], '2023-12-31'],
         [$profit, '309.16', ['2024-06-01' => [7.0, '2590-XIმს-Xმპ']], '2024-05-31'],
         [$profit, '98.5', ['2024-12-01' => [5.0, '4364-XIVმს-Xმპ']], '2024-11-30'],
         [$income, '81.3³', ['2024-12-01' => [5.0, '4364-XIVმს-Xმპ']], '2024-11-30'],
@@ -220,7 +222,7 @@ it('records the thresholds the engine draws lines at', function () {
 it('reseeds without duplicating', function () {
     $this->seed(GeorgiaLegislationSeeder::class);
 
-    expect(TaxType::query()->count())->toBe(6)->and(LegalAct::query()->count())->toBe(11)
+    expect(TaxType::query()->count())->toBe(6)->and(LegalAct::query()->count())->toBe(12)
         ->and(TableEntry::query()->inTable('excise.188.1.tobacco')->count())->toBe(11)
         ->and(TableEntry::query()->inTable('excise.188.1')->whereIn('key', ['2401', '2402 10 000 01', '2403', '2404 12', '2404 19 900', '3824 90 980 01'])->count())->toBe(12);
 });

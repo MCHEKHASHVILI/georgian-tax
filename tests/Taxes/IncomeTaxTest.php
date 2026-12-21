@@ -378,7 +378,7 @@ test('an individuals online totalizator pays seven percent of its stakes, five o
     expect(implode(' ', $foreign->notes))->toContain('foreign citizens')->toContain('(80.7¹)');
 });
 
-test('81.3¹ is 20% from 1 January 2025 and 15% from 1 June 2024, and unresolved before', function () {
+test('81.3¹ is 20% from 1 January 2025 and 15% from 1 January 2024, and unresolved before', function () {
     $owner = Party::person('nika');
     $hall = fn (int $year, int $month) => $this->income(new CloseGamblingMonth($owner, $year, $month, G::GamingHall, Money::GEL(10_000), Money::GEL(5_000)));
 
@@ -386,10 +386,13 @@ test('81.3¹ is 20% from 1 January 2025 and 15% from 1 June 2024, and unresolved
     $this->assertTaxed($hall(2024, 12), '81.3¹', '15%', Collection::MonthlyDeclaration, taxGel: 750);  // Law №2590-XIმს-Xმპ, as restated by №4364-XIVმს-Xმპ
     $this->assertTaxed($hall(2024, 6), '81.3¹', '15%', Collection::MonthlyDeclaration, taxGel: 750);   // Law №2590-XIმს-Xმპ, from 1 June 2024
 
-    $before = $hall(2024, 5);
-    expect($before)->toBeInstanceOf(Unresolved::class) // the text before Law №2590-XIმს-Xმპ is not recorded
+    $this->assertTaxed($hall(2024, 5), '81.3¹', '15%', Collection::MonthlyDeclaration, taxGel: 750);   // Law №3902-XIIIმს-Xმპ, from 1 January 2024
+    $this->assertTaxed($hall(2024, 1), '81.3¹', '15%', Collection::MonthlyDeclaration, taxGel: 750);
+
+    $before = $hall(2023, 12);
+    expect($before)->toBeInstanceOf(Unresolved::class) // the text before Law №3902-XIIIმს-Xმპ is not recorded
         ->and($before->basis()->ref)->toBe('81.3¹')
-        ->and($before->reason)->toContain('2024-05-31');
+        ->and($before->reason)->toContain('2023-12-31');
 });
 
 test('81.3³, the part from foreign citizens, begins on 1 December 2024', function () {
