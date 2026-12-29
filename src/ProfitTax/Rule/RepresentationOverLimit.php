@@ -14,7 +14,7 @@ use GeorgianTax\ProfitTax\OutflowKind;
 /**
  * Representation costs (Art. 8.33) are free up to 1% of last year's revenue — or of last year's
  * costs, if those exceeded revenue (98⁴.2). Only the part of this expense above the yearly limit
- * is taxed. In the founding year the limit is 1% of the year's own costs (98⁴.3), known only at
+ * is taxed, at 98.1 — or at 23².4 for a virtual asset platform or its broker from 1 February 2027. In the founding year the limit is 1% of the year's own costs (98⁴.3), known only at
  * year end. The shares are rates (98⁴.2, 98⁴.3 in resources/law/rates.php or the database).
  *
  * The limit is 1% of the larger of last year's revenue and costs, so one of them is enough while
@@ -61,6 +61,11 @@ final class RepresentationOverLimit implements Rule
 
         $excess = Money::min($o->amount, $after->minus($limit));
 
-        return $o->taxed($this, '98.1', $excess, ["Only the $excess above this year's limit of $limit ($share of $measure) is taxed."]);
+        $notes = ["Only the $excess above this year's limit of $limit ($share of $measure) is taxed."];
+        $article = $o->virtualAssetRate();
+
+        return $article !== null
+            ? $o->taxed($this, $article, $excess, [...$notes, "At 23².4's rate: 97.1.დ is among the outflows 23².4 names.", Outflow::VIRTUAL_ASSET_NOTE])
+            : $o->taxed($this, '98.1', $excess, $notes);
     }
 }

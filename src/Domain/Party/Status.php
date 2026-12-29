@@ -12,6 +12,8 @@ enum Status
     case PrivateBailiff;
     case InternationalCompany;          // Art. 23
     case InvestmentCompany;             // Art. 23¹
+    case VirtualAssetPlatform;          // Art. 23².1.ა — a virtual asset service provider with the Government's convertible virtual asset trading platform status (from 1 February 2027)
+    case VirtualAssetBroker;            // Art. 23².1.ბ — a brokerage company with the status of a broker related to such a platform; 23².1.ბ.ა–ბ.ბ's conditions are the caller's
     case FreeIndustrialZone;            // Art. 25
     case TouristEnterprise;             // Art. 26¹
     case SpecialEnterprise;             // Art. 24² — trade with occupied territories

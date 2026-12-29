@@ -87,6 +87,7 @@ final class GeorgiaLegislationSeeder extends Seeder
         '81.3³' => ['2024-12-01' => '4364-XIVმს-Xმპ'],  // added
         '98.5' => ['2024-12-01' => '4364-XIVმს-Xმპ'],   // added
         '98.6' => ['2025-01-01' => '134-Iმს-XIმპ'],     // added after 98.5
+        '23².4' => ['2027-02-01' => '1975-VIმს-XIმპ'],  // added with the rest of 23²
     ];
 
     /**
@@ -227,7 +228,14 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force from 1 December 2024 (Art. 2). Added 80.7¹, 81.3³ (5%), 82.1.ძ¹, 97.9³ and 98.5 (5%), the part from foreign citizens; restated 80.8, 81.3¹, 97.1, 97.9, 97.9², 98.1, 135.3, 153.1.ა, 153.10–11 and 309.16.',
         ]);
 
-        return [$code, ['3902-XIIIმს-Xმპ' => $law3902, '2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203, '2768-XIმს-Xმპ' => $law2768, '4022-XIIIმს-Xმპ' => $law4022]];
+        $law1975 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '1975-VIმს-XIმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2026-12-10', 'published_on' => '2026-12-16', 'effective_on' => '2027-02-01',
+            'url' => null, 'amends_id' => $code->id,
+            'notes' => 'Added 23² (a convertible virtual asset trading platform and its related brokerage company), in force from 1 February 2027 as the consolidated publication of 10/12/2026 marks it: dividends free of withholding (23².2), 5% on the distribution of the platform\'s or broker\'s profit and the 97.1.ბ–დ outflows (23².3–4), grossed up by 0.95 (23².5), property other than land exempt (23².6). The consolidated text marks the law as having a transitional provision, not recorded here. Its own matsne page was not found; the Code\'s amendment list gives it as entry 249.',
+        ]);
+
+        return [$code, ['1975-VIმს-XIმპ' => $law1975, '3902-XIIIმს-Xმპ' => $law3902, '2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203, '2768-XIმს-Xმპ' => $law2768, '4022-XIIIმს-Xმპ' => $law4022]];
     }
 
     /** @return array<string, TaxType> by code */
@@ -294,7 +302,7 @@ final class GeorgiaLegislationSeeder extends Seeder
         $chapter = (float) strtok($article, '.¹²³⁴');
 
         return match (true) {
-            $chapter >= 96 && $chapter < 100, $article === '23.10', $article === '309.16', $chapter === 155.0 => 'profit',
+            $chapter >= 96 && $chapter < 100, $article === '23.10', $article === '23².4', $article === '309.16', $chapter === 155.0 => 'profit',
             $chapter >= 154 && $chapter < 182 => 'vat',
             $chapter >= 182 && $chapter < 195 => 'excise',
             $chapter >= 195 && $chapter < 200 => 'import',

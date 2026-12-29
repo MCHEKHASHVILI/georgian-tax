@@ -135,6 +135,15 @@ test('dividend is five percent', function () {
     $this->assertTaxed($this->income($this->pay($this->company, $this->person, K::Dividend, 1000)), '130.1', '5%', Collection::WithheldAtSource);
 });
 
+test('a virtual asset trading platforms or its brokers dividend is exempt from 1 February 2027 (23².2)', function () {
+    foreach ([Status::VirtualAssetPlatform, Status::VirtualAssetBroker] as $status) {
+        $pay = fn (string $day) => $this->income(new Pay(Party::company('vasp', $status), $this->person, K::Dividend, Money::GEL(1000), new DateTimeImmutable($day)));
+
+        $this->assertExempt($pay('2027-02-01'), '23².2');
+        $this->assertTaxed($pay('2027-01-31'), '130.1', '5%', Collection::WithheldAtSource);
+    }
+});
+
 test('bank dividend from recent profits is exempt', function () {
     $event = new Pay(Party::company('bank', Status::CreditInstitution), $this->person, K::Dividend, Money::GEL(1000), $this->today, profitYear: 2024);
 

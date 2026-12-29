@@ -244,6 +244,27 @@ test('free industrial zone is exempt', function () {
     $this->assertExempt($this->property($this->own(Party::company('fiz', Status::FreeIndustrialZone), new PropertyItem(K::Equipment, Money::GEL(100_000)))), '206.1.ჩ');
 });
 
+test('an international companys property other than land is exempt (23.13)', function () {
+    $intl = Party::company('intl', Status::InternationalCompany);
+
+    $this->assertExempt($this->property($this->own($intl, new PropertyItem(K::Equipment, Money::GEL(100_000)))), '23.13');
+    $this->assertLevied($this->property($this->own($intl, PropertyItem::land(K::NonAgriculturalLand, 1000, 'Tbilisi'))), '204.2', 240);
+});
+
+test('a virtual asset platforms or its brokers property other than land is exempt from 2028, and 2027 is Unresolved (23².6)', function () {
+    foreach ([Status::VirtualAssetPlatform, Status::VirtualAssetBroker] as $status) {
+        $vasp = Party::company('vasp', $status);
+        $item = new PropertyItem(K::Equipment, Money::GEL(100_000));
+        $in = fn (int $year) => $this->property(new \GeorgianTax\Domain\Event\OwnProperty($vasp, $item, $year, 12, null));
+
+        $this->assertExempt($in(2028), '23².6');
+        $unresolved = $in(2027);
+        $this->assertInstanceOf(Unresolved::class, $unresolved);
+        $this->assertSame('23².6', $unresolved->basis()->ref);
+        $this->assertTaxed($in(2026), '202.1', 1000);
+    }
+});
+
 test('yachts are exempt', function () {
     $this->assertExempt($this->property($this->own($this->person, new PropertyItem(K::Yacht, Money::GEL(300_000)), income: 500_000)), '206.1.ჰ3');
 });

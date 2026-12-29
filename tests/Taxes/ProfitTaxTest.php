@@ -61,6 +61,32 @@ test('international company pays five percent', function () {
     $this->assertTaxed($this->profit($this->dividend($intl, $this->owner, 950)), '23.10', '5%', base: 1000, tax: 50);
 });
 
+test('a virtual asset trading platform and its broker pay five percent from 1 February 2027 (23².4)', function () {
+    foreach ([Status::VirtualAssetPlatform, Status::VirtualAssetBroker] as $status) {
+        $vasp = Party::company('vasp', $status);
+        $on = fn (string $day) => $this->profit(new Pay($vasp, $this->owner, K::Dividend, Money::GEL(950), new DateTimeImmutable($day)));
+
+        $taxed = $on('2027-02-01');
+        $this->assertTaxed($taxed, '23².4', '5%', base: 1000, tax: 50);
+        expect($taxed->notes)->toContain(\GeorgianTax\ProfitTax\Outflow::VIRTUAL_ASSET_NOTE);
+
+        // Before 23² takes effect (Law №1975-VIმს-XIმპ), such a company is taxed as any other.
+        $this->assertTaxed($on('2027-01-31'), '98¹.1', '15%', base: 950 / 0.85);
+    }
+});
+
+test('a virtual asset platforms non-business cost and representation over the limit are taxed at 23².4 (97.1.ბ–დ)', function () {
+    $vasp = Party::company('vasp', Status::VirtualAssetPlatform);
+    $day = new DateTimeImmutable('2027-03-10');
+    $this->books->set($vasp, 2026, revenue: Money::GEL(100_000), costs: Money::GEL(90_000)); // 98⁴.2: limit 1,000
+
+    $this->assertTaxed($this->profit(new Expense($vasp, Money::GEL(95), $day, ExpenseNature::Undocumented)), '23².4', '5%', base: 100, tax: 5);
+
+    $over = $this->profit(new Expense($vasp, Money::GEL(1095), $day, ExpenseNature::Representation));
+    $this->assertTaxed($over, '98⁴', '5%', base: 100, tax: 5);
+    expect($over->notes)->toContain("At 23².4's rate: 97.1.დ is among the outflows 23².4 names.");
+});
+
 test('free zone company is exempt', function () {
     $this->assertExempt($this->profit($this->dividend(Party::company('fiz', Status::FreeIndustrialZone), $this->owner, 1000)), '99.1.ნ');
 });

@@ -23,7 +23,7 @@ use GeorgianTax\ProfitTax\Rule as R;
  *   AssessNonResidentYear  Art. 97.5, 97.11, 98.1   a non-resident company closing its year of property sales or rent from non-agents
  *   IdentifyOutflow   Art. 96–97   a resident company paying something out?
  *   exemptions        Art. 98¹.2, 98³.3, 99, 23¹   not a distribution, an exempt company, an untaxed gift
- *   rules             Art. 98, 98⁴, 23   representation over the limit, international company, 15%
+ *   rules             Art. 98, 98⁴, 23, 23²   representation over the limit, international company, virtual asset platform, 15%
  */
 final class ProfitTax extends Tax
 {
@@ -50,7 +50,7 @@ final class ProfitTax extends Tax
             Stage\AssessNonResidentYear::class,
             Stage\IdentifyOutflow::class,
             Stage\ApplyExemptions::class => [E\NotADistribution::class, E\ExemptCompanies::class, E\FreeSupplyExceptions::class],
-            Stage\ApplyRules::class => [R\RepresentationOverLimit::class, R\InternationalCompany::class, R\StandardRate::class],
+            Stage\ApplyRules::class => [R\RepresentationOverLimit::class, R\InternationalCompany::class, R\VirtualAssetPlatform::class, R\StandardRate::class],
         ];
     }
 

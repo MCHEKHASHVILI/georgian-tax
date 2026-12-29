@@ -1,6 +1,6 @@
 # Taxable events — Tax Code of Georgia
 
-Source: consolidated publication of 30/09/2026 (matsne.gov.ge, document 1043717, publication 247).
+Source: consolidated publication of 30/09/2026 (matsne.gov.ge, document 1043717, publication 247). 23² (a convertible virtual asset trading platform, from 1 February 2027) is read from the consolidated publication of 10/12/2026, which Law №1975-VIმს-XIმპ added it to.
 Every rule, stage and exemption cites one of the rows below through its `#[Article]` attribute.
 
 Art. 6 lists the taxes: five national — income, profit, VAT, excise, import — and one local, property tax. All six are here.
@@ -60,7 +60,7 @@ Only a legal entity, enterprise, organization or individual entrepreneur is a ta
 | Winnings (promo draw, lotto, bingo, lottery) | 20% | 154.1.ე | Lottery win ≤ 1,000 GEL exempt (82.1.ღ) |
 | Withdrawal from slot or online gaming account | 5% | 154.1.ე¹, 80.8, 81.3² | Foreign citizens exempt (82.1.ძ¹) |
 | Scholarship (non-state) | 20% | 154.1.ვ | State scholarship exempt (82.1.ბ) |
-| Dividend | 5% | 154.1.ზ, 130.1 | Exemptions 130.4¹, 130.6–130.9 (130.9: a gaming hall's or online gambling's part, `gamblingPart`), 23.8, 23¹.9 |
+| Dividend | 5% | 154.1.ზ, 130.1 | Exemptions 130.4¹, 130.6–130.9 (130.9: a gaming hall's or online gambling's part, `gamblingPart`), 23.8, 23¹.9, 23².2 (a virtual asset trading platform or its broker, from 1 February 2027) |
 | Interest | 5% | 154.1.თ, 131.1 | Exemptions 131.5, 131.7–131.9, 82.1.ტ, უ, უ² |
 | Royalty to a resident individual | 20% | 154.1.ი, 132.1 | VAT-registered individuals not withheld; state exempt (132.4) |
 | Broker paying an unregistered person's securities gain | 20% | 154.1.ლ | |
@@ -554,7 +554,7 @@ Not modelled: counting which dividend the gambling profit funds (97.9²) — the
 | Gift to another resident company that pays profit tax | 98³.3.ზ |
 | Food donated to a charity or food bank | 98³.3.თ |
 
-## Exempt companies and rates (Art. 99, 23, 23¹)
+## Exempt companies and rates (Art. 99, 23, 23¹, 23²)
 
 | Company | Profit tax | Article |
 |---|---|---|
@@ -564,6 +564,7 @@ Not modelled: counting which dividend the gambling profit funds (97.9²) — the
 | High-mountain enterprise, 10 years from status | Exempt | 99.1.ღ |
 | Investment fund, permitted activity | Exempt | 23¹.8 |
 | International company | 5%, grossed up by 0.95 | 23.10 |
+| Convertible virtual asset trading platform or its related broker (`Status::VirtualAssetPlatform`, `::VirtualAssetBroker`), from 1 February 2027 (Law №1975-VIმს-XIმპ) — the distribution of the profit of the activity 23² permits, and the 97.1.ბ–დ outflows (representation over the limit included); before then, as everyone else | 5%, grossed up by 0.95 | 23².4–5 |
 | Everyone else | 15%, grossed up by 0.85, by the 15th of next month | 98.1 |
 
 # Excise
@@ -790,6 +791,8 @@ Not modelled: computing the 205.5 interest, which 272.2 charges on the company's
 | Irrigation infrastructure; war-disabled persons' privatized land; high-mountain residents' land | 206.1.უ–ქ |
 | Research land; social-care and school land | 206.1.ღ–ყ |
 | Free industrial zone | 206.1.ჩ |
+| International company's property other than land, for its permitted activity | 23.13 |
+| Virtual asset trading platform's or its related broker's property other than land, for its permitted activity — from the tax year 2028; 2027 (23² in force from 1 February) Unresolved | 23².6 |
 | Biological assets; property leased from a resident | 206.1.ც–ძ |
 | Medical property and land | 206.1.წ–ჭ |
 | Tourist-zone hotels, until 1 January 2026 | 206.1.ხ |

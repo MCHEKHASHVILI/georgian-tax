@@ -23,6 +23,11 @@ use GeorgianTax\PropertyTax\Holding;
  *   ჰ3  yachts and boats (HS 8903)
  *   ჰ4  property of a bankrupt (not an electricity distributor's, 309.57)
  *   ჰ6  a high-mountain enterprise's property, for 10 calendar years from the status
+ * And from the status regimes of Chapter III, property other than land meant for or used in the
+ * activity the Government permits (which property that is, is the caller's):
+ *   23.13  an international company's;
+ *   23².6  a convertible virtual asset trading platform's or its related broker's, from the tax year 2028
+ *          (23² takes effect on 1 February 2027, Law №1975-VIმს-XIმპ: the year 2027 is Unresolved).
  * And any PropertyExemption the caller asserts, within its dates.
  * 206.2: an exemption does not cover land leased out, nor a company's buildings leased out,
  * except a state university's.
@@ -30,6 +35,9 @@ use GeorgianTax\PropertyTax\Holding;
 #[Article('206', 'Property tax exemptions')]
 final class ApplyExemptions implements Stage
 {
+    /** The first tax year 23² is in force (from 1 February 2027). */
+    private const int VIRTUAL_ASSETS_FROM = 2027;
+
     public function handle(Holding $h, Closure $next): Outcome
     {
         $owner = $h->holding->owner;
@@ -61,6 +69,16 @@ final class ApplyExemptions implements Stage
 
         if ($owner->is(Status::FreeIndustrialZone)) {
             return $h->exempt(new Citation('206.1.ჩ'), 'Property in a free industrial zone is exempt.');
+        }
+
+        if (!$kind->isLand() && $owner->is(Status::InternationalCompany)) {
+            return $h->exempt(new Citation('23.13'), 'An international company\'s property, other than land, meant for or used in the activity the Government permits it is exempt.');
+        }
+
+        if (!$kind->isLand() && ($owner->is(Status::VirtualAssetPlatform) || $owner->is(Status::VirtualAssetBroker)) && $year >= self::VIRTUAL_ASSETS_FROM) {
+            return $year === self::VIRTUAL_ASSETS_FROM
+                ? $h->unresolved(new Citation('23².6'), '23² takes effect on 1 February 2027 (Law №1975-VIმს-XIმპ): whether 2027\'s property tax is spared in full, by months or not at all, the Code does not say.')
+                : $h->exempt(new Citation('23².6'), 'A virtual asset trading platform\'s or its related broker\'s property, other than land, meant for or used in the activity the Government permits it is exempt.');
         }
 
         if ($owner->is(Status::HighMountainEnterprise) && ($since = $owner->since(Status::HighMountainEnterprise)) !== null

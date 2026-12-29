@@ -14,6 +14,9 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
 /**
  * Dividends and interest released by who pays them:
  *   23.8    dividend from an international company;
+ *   23².2   dividend from a convertible virtual asset trading platform or its related broker, paid from
+ *           1 February 2027 (Law №1975-VIმს-XIმპ) — out of the profit of the activity 23² permits, which is
+ *           the caller's to keep apart;
  *   23¹.9   dividend from an investment company to an individual or non-resident;
  *   130.4¹  dividend from an agricultural cooperative, until 2028;
  *   130.7   dividend from a free-industrial-zone company;
@@ -25,6 +28,9 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
  */
 final class PassiveIncomeExemptions implements Exemption
 {
+    /** The day 23² takes effect (Law №1975-VIმს-XIმპ of 10.12.2026). */
+    private const string VIRTUAL_ASSETS_FROM = '2027-02-01';
+
     public function exempts(Assessment $a): ?Exempt
     {
         $profitYear = $a->payment()?->profitYear;
@@ -33,6 +39,8 @@ final class PassiveIncomeExemptions implements Exemption
             return match (true) {
                 $a->payerIs(Status::InternationalCompany) => $a->exempt(new Citation('23.8'), 'Dividends from an international company are exempt.'),
                 $a->payerIs(Status::InvestmentCompany) => $a->exempt(new Citation('23¹.9'), 'Dividends from an investment company are exempt.'),
+                ($a->payerIs(Status::VirtualAssetPlatform) || $a->payerIs(Status::VirtualAssetBroker)) && !$a->before(self::VIRTUAL_ASSETS_FROM)
+                    => $a->exempt(new Citation('23².2'), 'Dividends from a virtual asset trading platform or its related broker, out of the profit of the activity 23² permits, are exempt.'),
                 $a->payerIs(Status::AgriculturalCooperative) && $a->before('2028-01-01')
                     => $a->exempt(new Citation('130.4¹'), 'Dividends from an agricultural cooperative are exempt until 2028.'),
                 $a->payerIs(Status::FreeIndustrialZone) => $a->exempt(new Citation('130.7'), 'Dividends from a free-industrial-zone company are exempt.'),

@@ -18,7 +18,9 @@
  *   - 81.3³ and 98.5 (5%, the part from foreign citizens) from 1 December 2024, added by
  *     Law №4364-XIVმს-Xმპ of 27.06.2024 (Art. 2), which restated 81.3¹ and 309.16 too, rates unchanged;
  *   - 81.3¹ (20%) and 98.6 from 1 January 2025 by Law №134-Iმს-XIმპ of 13.12.2024 (Art. 2), which
- *     replaced 81.3¹ and added 98.6.
+ *     replaced 81.3¹ and added 98.6;
+ *   - 23².4 (5%, a convertible virtual asset trading platform and its related broker) from 1 February 2027,
+ *     added with the rest of 23² by Law №1975-VIმს-XIმპ of 10.12.2026 (consolidated publication of 10/12/2026).
  * Before the first date there is no value here: an event is Unresolved.
  */
 
@@ -34,6 +36,7 @@ return [
 
     // Status regimes
     '23.7'      => ['2017-01-01' => 5],    // international company employees
+    '23².4'     => ['2027-02-01' => 5],    // a convertible virtual asset trading platform and its related broker (added by Law №1975-VIმს-XIმპ of 10.12.2026)
     '90.1'      => ['2011-01-01' => 1],    // small business
     '90.2'      => ['2011-01-01' => 3],    // small business above the turnover threshold
     '95³.1.ბ'   => ['2011-01-01' => 3],    // fixed tax as a share of income

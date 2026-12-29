@@ -9,6 +9,7 @@ use GeorgianTax\Domain\Event\TaxableEvent;
 use Mchekhashvili\Money\Money;
 use GeorgianTax\Domain\Party\Party;
 use GeorgianTax\Domain\Party\PartyKind;
+use GeorgianTax\Domain\Party\Status;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Collection;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Exempt;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\NotTaxable;
@@ -19,6 +20,7 @@ use GeorgianTax\Ledger\CompanyBooks;
 use GeorgianTax\Ledger\YearToDate;
 use Mchekhashvili\TaxLegislation\Rate;
 use Mchekhashvili\TaxLegislation\Rates\RateTable;
+use OutOfBoundsException;
 
 /**
  * The subject of the profit tax pipeline: value leaving a company. Georgia taxes profit when it is
@@ -28,6 +30,8 @@ use Mchekhashvili\TaxLegislation\Rates\RateTable;
 final readonly class Outflow
 {
     public const TAX = 'profit';
+
+    public const VIRTUAL_ASSET_NOTE = '23².4 reaches the profit of administering the platform or of the brokerage 23² permits, and the outflows of that activity; an outflow of any other activity is the caller\'s to keep apart.';
 
     public function __construct(
         public TaxableEvent $event,
@@ -55,6 +59,25 @@ final readonly class Outflow
         return $this->rates->rate($article, $this->event->date());
     }
 
+    /**
+     * '23².4' when the company is a convertible virtual asset trading platform or its related broker
+     * (23².1) and 23².4 is in force on the event's day (from 1 February 2027); null otherwise.
+     */
+    public function virtualAssetRate(): ?string
+    {
+        if ($this->company === null || !($this->company->is(Status::VirtualAssetPlatform) || $this->company->is(Status::VirtualAssetBroker))) {
+            return null;
+        }
+
+        try {
+            $this->rate('23².4');
+        } catch (OutOfBoundsException) {
+            return null;
+        }
+
+        return '23².4';
+    }
+
     public function isOrganization(): bool
     {
         return $this->company?->kind === PartyKind::Organization;
@@ -62,7 +85,8 @@ final readonly class Outflow
 
     /**
      * Tax the outflow: the amount paid out is net of tax, so the base is grossed up — divided by
-     * 0.85 at 15% (97.10), by 0.95 at the international company's 5% (23.11).
+     * 0.85 at 15% (97.10), by 0.95 at the international company's 5% (23.11) and a virtual asset
+     * platform's (23².5).
      *
      * @param list<string> $notes
      */
