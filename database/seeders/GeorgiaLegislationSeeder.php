@@ -44,7 +44,9 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  *                from 13 June 2024);
  *                №134-Iმს-XIმპ of 13 December 2024 (81.3¹, 98.6 and the tobacco rates from
  *                1 January 2025); №1114-IVმს-XIმპ of 26 November 2025 (the tobacco rates from
- *                1 January 2026)
+ *                1 January 2026); №1904/5-VIმს-XIმპ of 28 October 2026 (81.3⁴ and 82.1.ძ²'s
+ *                prize fund from its publication, 30 October 2026); №1975-VIმს-XIმპ of
+ *                10 December 2026 (23².4 from 1 February 2027)
  *   tax types    the six taxes Art. 6.5–6.6 lists
  *   rates        resources/law/rates.php, by article
  *   tables       the excise (188.1), import tax (197, 199.პ) and land (204.1) tables, the
@@ -56,7 +58,7 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  *
  * Values come from the consolidated publication of 30/09/2026. Their start dates are left open
  * (`null`: in force since before the history recorded here); add the history with amend(). The
- * exceptions are the values in ENACTED, whose start is known: each begins on the day the law that
+ * exceptions are the values in ENACTED (and THRESHOLDS_ENACTED), whose start is known: each begins on the day the law that
  * set it took effect, and names that law as its act — and the table rows excise.php and
  * excise_rules.php give a history ('from'), each value from its date under the law TABLES_ENACTED names
  * (a null in the history repeals the row from that date, under that law).
@@ -88,6 +90,17 @@ final class GeorgiaLegislationSeeder extends Seeder
         '98.5' => ['2024-12-01' => '4364-XIVმს-Xმპ'],   // added
         '98.6' => ['2025-01-01' => '134-Iმს-XIმპ'],     // added after 98.5
         '23².4' => ['2027-02-01' => '1975-VIმს-XIმპ'],  // added with the rest of 23²
+        '81.3⁴' => ['2026-10-30' => '1904/5-VIმს-XIმპ'], // added: a win in an international gambling tournament
+    ];
+
+    /**
+     * Thresholds that began with a known amending law, by key and the date thresholds.php gives them,
+     * as ENACTED for rates.
+     *
+     * @var array<string, array<string, string>>
+     */
+    private const array THRESHOLDS_ENACTED = [
+        'tournament_prize_fund' => ['2026-10-30' => '1904/5-VIმს-XIმპ'], // 82.1.ძ², added
     ];
 
     /**
@@ -136,7 +149,7 @@ final class GeorgiaLegislationSeeder extends Seeder
 
             $this->rates($taxes, $code, $laws);
             $this->tables($taxes, $code, $laws);
-            $this->thresholds($taxes, $code);
+            $this->thresholds($taxes, $code, $laws);
             $this->exemptions($taxes, $code);
         }));
     }
@@ -235,7 +248,14 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'Added 23² (a convertible virtual asset trading platform and its related brokerage company), in force from 1 February 2027 as the consolidated publication of 10/12/2026 marks it: dividends free of withholding (23².2), 5% on the distribution of the platform\'s or broker\'s profit and the 97.1.ბ–დ outflows (23².3–4), grossed up by 0.95 (23².5), property other than land exempt (23².6). The consolidated text marks the law as having a transitional provision, not recorded here. Its own matsne page was not found; the Code\'s amendment list gives it as entry 249.',
         ]);
 
-        return [$code, ['1975-VIმს-XIმპ' => $law1975, '3902-XIIIმს-Xმპ' => $law3902, '2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203, '2768-XIმს-Xმპ' => $law2768, '4022-XIIIმს-Xმპ' => $law4022]];
+        $law1904 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '1904/5-VIმს-XIმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2026-10-28', 'published_on' => '2026-10-30', 'effective_on' => '2026-10-30',
+            'url' => null, 'amends_id' => $code->id,
+            'notes' => 'Part of the package on international gambling tournaments (with Law №1904/1-VIმს-XIმპ, amending the Law on Organizing Lotteries, Gambling and Other Prize Games). Added 8.57 (an international gambling tournament, as that law defines it), 81.3⁴ (an individual\'s income from one, 20%) and 82.1.ძ² (a foreign citizen\'s such income exempt when the prize fund exceeds 3,000,000 GEL), and named the international gambling tournament in 154.1.ე (a casino\'s, as tax agent). Read from the consolidated publication of 10/12/2026, which marks no later start: the day it took effect is given as the day of publication, as its own text was not found.',
+        ]);
+
+        return [$code, ['1904/5-VIმს-XIმპ' => $law1904, '1975-VIმს-XIმპ' => $law1975, '3902-XIIIმს-Xმპ' => $law3902, '2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203, '2768-XIმს-Xმპ' => $law2768, '4022-XIIIმს-Xმპ' => $law4022]];
     }
 
     /** @return array<string, TaxType> by code */
@@ -421,8 +441,13 @@ final class GeorgiaLegislationSeeder extends Seeder
         }
     }
 
-    /** resources/law/thresholds.php. @param array<string, TaxType> $taxes */
-    private function thresholds(array $taxes, LegalAct $code): void
+    /**
+     * resources/law/thresholds.php.
+     *
+     * @param array<string, TaxType> $taxes
+     * @param array<string, LegalAct> $laws the amending laws THRESHOLDS_ENACTED names, by number
+     */
+    private function thresholds(array $taxes, LegalAct $code, array $laws): void
     {
         foreach (require self::LAW . 'thresholds.php' as $tax => $lines) {
             foreach ($lines as $key => [$article, $history]) {
@@ -431,10 +456,12 @@ final class GeorgiaLegislationSeeder extends Seeder
 
                 foreach ($history as $from => $gel) {
                     $values = ['amount' => Money::GEL($gel), 'name' => self::label($key)];
+                    $by = $laws[self::THRESHOLDS_ENACTED[$key][$from] ?? ''] ?? null;
 
                     $first
-                        ? Threshold::query()->create([...$values, 'tax_type_id' => $taxes[$tax]->id, 'key' => $key, 'article' => $article, 'legal_act_id' => $code->id])
-                        : Threshold::amend($taxes[$tax], $key, $values, from: (string) $from, by: $code, article: $article);
+                        ? Threshold::query()->create([...$values, 'tax_type_id' => $taxes[$tax]->id, 'key' => $key, 'article' => $article,
+                            'effective_from' => $by ? $from : null, 'legal_act_id' => ($by ?? $code)->id])
+                        : Threshold::amend($taxes[$tax], $key, $values, from: (string) $from, by: $by ?? $code, article: $article);
 
                     $first = false;
                 }

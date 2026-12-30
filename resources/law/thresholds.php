@@ -13,6 +13,7 @@ return [
         'agricultural_produce'     => ['82.1.ლ', ['' => 200_000]],    // own produce supplied in a year
         'agricultural_salary'      => ['82.1.ც', ['' => 200_000]],    // employer's produce supplied in a year
         'lottery_win'              => ['82.1.ღ', ['' => 1_000]],      // one win
+        'tournament_prize_fund'    => ['82.1.ძ²', ['2026-10-30' => 3_000_000]], // an international gambling tournament's prize fund must exceed (added by Law №1904/5-VIმს-XIმპ)
         'private_pension'          => ['82.1.ბ⁴.ა', ['' => 6_000]],   // contributions in a year
         'allowance'                => ['82.2.ა', ['' => 3_000]],      // veterans, mothers of Georgia, single, adoptive and foster parents, a year
         'allowance_disability'     => ['82.2.ბ', ['' => 6_000]],      // disabled since childhood, severe or significant disability, a year

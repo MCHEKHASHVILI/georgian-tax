@@ -8,5 +8,5 @@ Amendments after this consolidation (it holds the amending laws up to №1888-VI
 
 | Entry | Law | Adopted / published | Articles it touched (from the Code's notes) | Here |
 |---|---|---|---|---|
-| 248 | №1904/5-VIმს-XIმპ | 28.10.2026 / 30.10.2026 | 8, 81, 82, 154 | Not compared yet: 81's text reads the same as here; what changed in 8, 82 and 154 needs the law's own text |
+| 248 | №1904/5-VIმს-XIმპ | 28.10.2026 / 30.10.2026 | 8, 81, 82, 154 | Modelled (2026-12-30). Compared with this text through the web tools: added 8.57 (an international gambling tournament, by the gambling law's definition), 81.3⁴ (20% on an individual's income from one) and 82.1.ძ² (a foreign citizen's such income exempt when the prize fund exceeds 3,000,000 GEL), and 154.1.ე now names a casino's international gambling tournament beside its gambling tournament. Part of a package with №1904/1 (the Law on Organizing Lotteries, Gambling and Other Prize Games). The consolidated text marks no later start; read from publication, 30.10.2026, as the law's own text (its entry-into-force article) was not found |
 | 249 | №1975-VIმს-XIმპ (has a transitional provision) | 10.12.2026 / 16.12.2026 | added 23², in force from 1 February 2027 | Modelled (2026-12-29); the transitional provision is not recorded |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GeorgianTax\Domain\Event;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
 use GeorgianTax\Domain\Asset\AssetType;
 use GeorgianTax\Domain\Goods\Commodity;
 use GeorgianTax\Domain\Goods\ExciseInput;
@@ -63,8 +64,18 @@ final readonly class Pay implements TaxableEvent
         public bool $inHighMountainSettlement = false,
         /** Profit tax 97.9², income tax 130.9 — a dividend paid out of this gambling activity's profit, deemed paid first. */
         public ?GamblingActivity $gamblingPart = null,
+        /** Art. 82.1.ძ² — an international gambling tournament's prize fund; needed for a win paid to a foreign citizen. */
+        public ?Money $prizeFund = null,
     ) {
         $this->place = $place ?? Place::georgia();
+
+        if ($for === IncomeKind::InternationalTournamentWin && $payee->citizenship !== 'GE' && $prizeFund === null) {
+            throw new InvalidArgumentException("Give the tournament's prize fund: a foreign citizen's win is exempt when it exceeds 3,000,000 GEL (82.1.ძ²).");
+        }
+
+        if ($prizeFund !== null && $prizeFund->isNegative()) {
+            throw new InvalidArgumentException('A prize fund cannot be negative.');
+        }
     }
 
     /**

@@ -58,6 +58,8 @@ Only a legal entity, enterprise, organization or individual entrepreneur is a ta
 | Service fee to an unregistered individual | 20% | 154.1.დ | Not withheld for VAT payers, notaries, private bailiffs, micro/small business, fixed-tax payers |
 | Rent paid to an individual | 20%, or 5% for residential rent without deductions | 154.1.დ, 81.2 | |
 | Winnings (promo draw, lotto, bingo, lottery) | 20% | 154.1.ე | Lottery win ≤ 1,000 GEL exempt (82.1.ღ) |
+| Win in a casino's or gambling club's tournament (`TournamentWin`) | 20% | 154.1.ე, 81.1 | |
+| Win in an international gambling tournament (`InternationalTournamentWin`, 8.57) | 20% | 154.1.ე, 81.3⁴ (from 30 October 2026, Law №1904/5-VIმს-XIმპ; 81.1 before) | A foreign citizen's exempt when the prize fund exceeds 3,000,000 GEL (82.1.ძ²) |
 | Withdrawal from slot or online gaming account | 5% | 154.1.ე¹, 80.8, 81.3² | Foreign citizens exempt (82.1.ძ¹) |
 | Scholarship (non-state) | 20% | 154.1.ვ | State scholarship exempt (82.1.ბ) |
 | Dividend | 5% | 154.1.ზ, 130.1 | Exemptions 130.4¹, 130.6–130.9 (130.9: a gaming hall's or online gambling's part, `gamblingPart`), 23.8, 23¹.9, 23².2 (a virtual asset trading platform or its broker, from 1 February 2027) |
@@ -152,6 +154,7 @@ The recipient may file by 1 April for a recalculation on net income (134.3–134
 | Real estate received on liquidation for a share held > 2 years | 82.1.ჩ |
 | Agricultural employee salary, employer revenue ≤ 200,000 GEL, until 2028 | 82.1.ც |
 | Foreign citizens' online gambling winnings and withdrawals | 82.1.ძ¹ |
+| A foreign citizen's win in an international gambling tournament with a prize fund over 3,000,000 GEL (from 30 October 2026) | 82.1.ძ² |
 | Charity to vulnerable families or war-disabled | 82.1.წ |
 | Real estate from an administrative-body employer | 82.1.ჭ |
 | Fuel for a personal car from an administrative body | 82.1.ჭ¹ |

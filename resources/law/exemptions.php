@@ -72,6 +72,7 @@ return [
         '82.1.უ²' => ['Interest on listed Georgian bonds is exempt until 2028', false],
         '82.1.ღ' => ['A lottery win of 1,000 GEL or less is exempt', false],
         '82.1.ძ¹' => ['Foreign citizens\' online gambling winnings are exempt', false],
+        '82.1.ძ²' => ['A foreign citizen\'s win in an international gambling tournament with a prize fund over 3,000,000 GEL is exempt', false],
         '82.1.ბ⁴.ა' => ['Private pension contributions up to 6,000 GEL a year are exempt', false],
         '82.1.ვ.ა' => ['Gain on a dwelling held more than 2 years is exempt', false],
         '82.1.ვ.ბ' => ['Gain on a car held more than 6 months is exempt', false],

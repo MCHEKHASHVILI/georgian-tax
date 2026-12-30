@@ -53,6 +53,10 @@ enum IncomeKind
     case LotteryWin;
     case PromoDrawWin;
     case GamingAccountWithdrawal;
+    /** A win in a gambling tournament a casino or gambling club organizes (154.1.ე). */
+    case TournamentWin;
+    /** A win in an international gambling tournament (8.57, 81.3⁴, 82.1.ძ²; Law №1904/5-VIმს-XIმპ). */
+    case InternationalTournamentWin;
 
     // Exempt by nature — Art. 82.1, 103.1
     case Grant;

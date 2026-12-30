@@ -20,7 +20,10 @@
  *   - 81.3¹ (20%) and 98.6 from 1 January 2025 by Law №134-Iმს-XIმპ of 13.12.2024 (Art. 2), which
  *     replaced 81.3¹ and added 98.6;
  *   - 23².4 (5%, a convertible virtual asset trading platform and its related broker) from 1 February 2027,
- *     added with the rest of 23² by Law №1975-VIმს-XIმპ of 10.12.2026 (consolidated publication of 10/12/2026).
+ *     added with the rest of 23² by Law №1975-VIმს-XIმპ of 10.12.2026 (consolidated publication of 10/12/2026);
+ *   - 81.3⁴ (20%, a win in an international gambling tournament) from 30 October 2026, added by
+ *     Law №1904/5-VIმს-XIმპ of 28.10.2026 — from the day of its publication; its own text, and so the
+ *     day it took effect, is not at hand (see docs/law/README.md).
  * Before the first date there is no value here: an event is Unresolved.
  */
 
@@ -32,6 +35,7 @@ return [
     '81.3¹'     => ['2024-01-01' => 15, '2024-06-01' => 15, '2025-01-01' => 20], // gaming-hall / online gambling organizer (restated by Laws №3902-XIIIმს-Xმპ and №2590-XIმს-Xმპ; replaced by Law №134-Iმს-XIმპ; the text before 2024 is not at hand)
     '81.3²'     => ['2011-01-01' => 5],    // withdrawals from gaming machines or accounts (Art. 80.8)
     '81.3³'     => ['2024-12-01' => 5],    // organizer's income from foreign players (added by Law №4364-XIVმს-Xმპ of 27.06.2024)
+    '81.3⁴'     => ['2026-10-30' => 20],   // a win in an international gambling tournament (added by Law №1904/5-VIმს-XIმპ of 28.10.2026)
     '82.2.ა.ვ'  => ['2011-01-01' => 50],   // a high-mountain parent of one or two: the tax on budget salary there, up to 3,000 a year, is cut by this share
 
     // Status regimes

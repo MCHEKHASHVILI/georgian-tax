@@ -324,6 +324,40 @@ test('gaming withdrawal is five percent but exempt for foreigners', function () 
     $this->assertExempt($this->income($this->pay($casino, new Party('tom', PartyKind::Individual, citizenship: 'GB'), K::GamingAccountWithdrawal, 1000)), '82.1.ძ¹');
 });
 
+test('a casino tournaments win is withheld at twenty percent (154.1.ე)', function () {
+    $this->assertTaxed($this->income($this->pay(Party::company('casino'), $this->person, K::TournamentWin, 5000)), '154.1.ე', '20%', Collection::WithheldAtSource, 'casino', 1000);
+});
+
+test('an international gambling tournaments win is withheld at 81.3⁴, a foreign citizens exempt over a 3,000,000 prize fund (82.1.ძ², Law №1904/5)', function () {
+    $casino = Party::company('casino');
+    $tom = new Party('tom', PartyKind::Individual, citizenship: 'GB');
+    $win = fn (Party $payee, ?int $fund, string $day = '2026-10-30') => $this->income(new Pay($casino, $payee, K::InternationalTournamentWin, Money::GEL(10_000),
+        new DateTimeImmutable($day), prizeFund: $fund === null ? null : Money::GEL($fund)));
+
+    $this->assertTaxed($win($this->person, null), '154.1.ე', '20%', Collection::WithheldAtSource, 'casino', 2000);
+    expect($win($this->person, null)->notes)->toContain('Rate set by Art. 81.3⁴.');
+    $this->assertTaxed($win($this->person, 5_000_000), '154.1.ე', '20%', Collection::WithheldAtSource); // a Georgian citizen's: no exemption
+    $this->assertExempt($win($tom, 3_000_001), '82.1.ძ²');
+    $this->assertTaxed($win($tom, 3_000_000), '154.1.ე', '20%', Collection::WithheldAtSource, 'casino', 2000); // must exceed
+
+    // The day before the law: no 8.57 or 81.3⁴ yet, a casino tournament's win at 81.1 and no exemption.
+    $before = $win($tom, 5_000_000, '2026-10-29');
+    $this->assertTaxed($before, '154.1.ე', '20%', Collection::WithheldAtSource);
+    expect($before->notes)->toContain('Rate set by Art. 81.1.');
+
+    // A non-resident's win goes to 134.1.ე, as a lottery win does; 82.1.ძ² still comes first.
+    $this->assertTaxed($win(Party::foreigner('ann', 'US'), 1_000_000), '134.1.ე', '10%', Collection::WithheldAtSource);
+    $this->assertExempt($win(Party::foreigner('ann', 'US'), 4_000_000), '82.1.ძ²');
+});
+
+test('a foreign citizens international tournament win needs the prize fund', function () {
+    new Pay(Party::company('casino'), Party::foreigner('ann', 'US'), K::InternationalTournamentWin, Money::GEL(100), $this->today);
+})->throws(InvalidArgumentException::class, 'prize fund');
+
+test('a prize fund cannot be negative', function () {
+    new Pay(Party::company('casino'), $this->person, K::InternationalTournamentWin, Money::GEL(100), $this->today, prizeFund: Money::GEL(-1));
+})->throws(InvalidArgumentException::class);
+
 test('state pension is exempt private pension withheld', function () {
     $this->assertExempt($this->income($this->pay(Party::state(), $this->person, K::StatePension, 350)), '82.1.ბ');
     $this->assertTaxed($this->income($this->pay(Party::company('fund', Status::PensionProvider), $this->person, K::Pension, 500)), '154.1.ბ', '20%', Collection::WithheldAtSource);
