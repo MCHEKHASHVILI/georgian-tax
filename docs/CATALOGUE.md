@@ -62,7 +62,7 @@ Only a legal entity, enterprise, organization or individual entrepreneur is a ta
 | Win in an international gambling tournament (`InternationalTournamentWin`, 8.57) | 20% | 154.1.ე, 81.3⁴ (from 30 October 2026, Law №1904/5-VIმს-XIმპ; 81.1 before) | A foreign citizen's exempt when the prize fund exceeds 3,000,000 GEL (82.1.ძ²) |
 | Withdrawal from slot or online gaming account | 5% | 154.1.ე¹, 80.8, 81.3² | Foreign citizens exempt (82.1.ძ¹) |
 | Scholarship (non-state) | 20% | 154.1.ვ | State scholarship exempt (82.1.ბ) |
-| Dividend | 5% | 154.1.ზ, 130.1 | Exemptions 130.4¹, 130.6–130.9 (130.9: a gaming hall's or online gambling's part, `gamblingPart`), 23.8, 23¹.9, 23².2 (a virtual asset trading platform or its broker, from 1 February 2027) |
+| Dividend | 5% | 154.1.ზ, 130.1 | Exemptions 130.4¹, 130.6–130.9 (130.9: a gaming hall's or online gambling's part, `gamblingPart`), 23.8, 23¹.9, 23².2 (a virtual asset trading platform or its broker, from 1 February 2027; not out of the profit of a reporting period before the status, 309.148 — `profitYear`, `profitMonth` and the status's day, `statusSince`; the period the status was granted in, after its first day, Unresolved) |
 | Interest | 5% | 154.1.თ, 131.1 | Exemptions 131.5, 131.7–131.9, 82.1.ტ, უ, უ² |
 | Royalty to a resident individual | 20% | 154.1.ი, 132.1 | VAT-registered individuals not withheld; state exempt (132.4) |
 | Broker paying an unregistered person's securities gain | 20% | 154.1.ლ | |
@@ -568,6 +568,7 @@ Not modelled: counting which dividend the gambling profit funds (97.9²) — the
 | Investment fund, permitted activity | Exempt | 23¹.8 |
 | International company | 5%, grossed up by 0.95 | 23.10 |
 | Convertible virtual asset trading platform or its related broker (`Status::VirtualAssetPlatform`, `::VirtualAssetBroker`), from 1 February 2027 (Law №1975-VIმს-XIმპ) — the distribution of the profit of the activity 23² permits, and the 97.1.ბ–დ outflows (representation over the limit included); before then, as everyone else | 5%, grossed up by 0.95 | 23².4–5 |
+| The same company's dividend out of the net profit of a reporting period (a calendar month, 135.2; the year when only `profitYear` is given) before the status was granted (`Party::$statusSince`) — the general rules; the period the status was granted in, after its first day, Unresolved (the Code does not say how its profit is split); without the profit's period, 23².4 | 15%, grossed up by 0.85 | 309.148 |
 | Everyone else | 15%, grossed up by 0.85, by the 15th of next month | 98.1 |
 
 # Excise

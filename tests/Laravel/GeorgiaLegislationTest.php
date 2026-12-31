@@ -51,9 +51,12 @@ it('starts the gambling rates on the days their laws took effect, naming each la
         ->and($law('4364-XIVმს-Xმპ')->adopted_on->format('Y-m-d'))->toBe('2024-06-27')
         ->and($law('1975-VIმს-XIმპ')->effective_on->format('Y-m-d'))->toBe('2027-02-01')
         ->and($law('1975-VIმს-XIმპ')->published_on->format('Y-m-d'))->toBe('2026-12-16')
+        ->and($law('1975-VIმს-XIმპ')->url)->toBe('https://matsne.gov.ge/ka/document/view/7068776')
+        ->and($law('1975-VIმს-XIმპ')->notes)->toContain('309.148')
         ->and($law('1975-VIმს-XIმპ')->amends->number)->toBe('3591-IIს')
         ->and($law('1904/5-VIმს-XIმპ')->effective_on->format('Y-m-d'))->toBe('2026-10-30')
         ->and($law('1904/5-VIმს-XIმპ')->adopted_on->format('Y-m-d'))->toBe('2026-10-28')
+        ->and($law('1904/5-VIმს-XIმპ')->url)->toBe('https://matsne.gov.ge/ka/document/view/7030851')
         ->and($law('1904/5-VIმს-XIმპ')->amends->number)->toBe('3591-IIს');
 
     // [tax, article, [first day => [percent, law]], the day before]

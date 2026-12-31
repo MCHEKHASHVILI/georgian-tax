@@ -6,6 +6,7 @@ namespace GeorgianTax\IncomeTax\Exemption;
 
 use GeorgianTax\Domain\Event\GamblingActivity;
 use GeorgianTax\Domain\Income\IncomeKind;
+use GeorgianTax\Domain\Income\PreStatusProfit;
 use GeorgianTax\Domain\Party\Status;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Exempt;
 use GeorgianTax\IncomeTax\Assessment;
@@ -16,7 +17,8 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
  *   23.8    dividend from an international company;
  *   23².2   dividend from a convertible virtual asset trading platform or its related broker, paid from
  *           1 February 2027 (Law №1975-VIმს-XIმპ) — out of the profit of the activity 23² permits, which is
- *           the caller's to keep apart;
+ *           the caller's to keep apart — but not out of the net profit of a reporting period before the
+ *           status was granted (309.148, `PreStatusProfit`), which the Dividend rule withholds;
  *   23¹.9   dividend from an investment company to an individual or non-resident;
  *   130.4¹  dividend from an agricultural cooperative, until 2028;
  *   130.7   dividend from a free-industrial-zone company;
@@ -40,6 +42,7 @@ final class PassiveIncomeExemptions implements Exemption
                 $a->payerIs(Status::InternationalCompany) => $a->exempt(new Citation('23.8'), 'Dividends from an international company are exempt.'),
                 $a->payerIs(Status::InvestmentCompany) => $a->exempt(new Citation('23¹.9'), 'Dividends from an investment company are exempt.'),
                 ($a->payerIs(Status::VirtualAssetPlatform) || $a->payerIs(Status::VirtualAssetBroker)) && !$a->before(self::VIRTUAL_ASSETS_FROM)
+                    && $this->ofTheRegime($a)
                     => $a->exempt(new Citation('23².2'), 'Dividends from a virtual asset trading platform or its related broker, out of the profit of the activity 23² permits, are exempt.'),
                 $a->payerIs(Status::AgriculturalCooperative) && $a->before('2028-01-01')
                     => $a->exempt(new Citation('130.4¹'), 'Dividends from an agricultural cooperative are exempt until 2028.'),
@@ -66,6 +69,18 @@ final class PassiveIncomeExemptions implements Exemption
         }
 
         return null;
+    }
+
+    /** Art. 309.148 — 23².2 does not reach a dividend out of the profit of a period before the status (nor, as unsettled, of its period). */
+    private function ofTheRegime(Assessment $a): bool
+    {
+        $pay = $a->payment();
+
+        return $pay === null || in_array(
+            PreStatusProfit::of($pay, Status::VirtualAssetPlatform, Status::VirtualAssetBroker),
+            [PreStatusProfit::After, PreStatusProfit::NotGiven],
+            true,
+        );
     }
 
     /** Art. 130.9 — a gaming hall's or online gambling's part, the profit 98.6 taxes; an online totalizator's is 309.16's. */

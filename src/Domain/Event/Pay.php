@@ -36,7 +36,7 @@ final readonly class Pay implements TaxableEvent
         public bool $listedGoods = false,
         /** Art. 133³.2 — a waybill was issued for the supply. */
         public bool $waybillIssued = false,
-        /** Art. 130.8, 130.9 — the year whose profit funds a dividend. */
+        /** Art. 130.8, 130.9, 309.148 — the year whose profit funds a dividend. */
         public ?int $profitYear = null,
         /** Art. 82.1.შ — days the non-resident worked in Georgia this year. */
         public ?int $daysWorkedInGeorgia = null,
@@ -66,11 +66,17 @@ final readonly class Pay implements TaxableEvent
         public ?GamblingActivity $gamblingPart = null,
         /** Art. 82.1.ძ² — an international gambling tournament's prize fund; needed for a win paid to a foreign citizen. */
         public ?Money $prizeFund = null,
+        /** Art. 309.148 — the month (1–12) of $profitYear whose profit funds a dividend, a company's reporting period (135.2). */
+        public ?int $profitMonth = null,
     ) {
         $this->place = $place ?? Place::georgia();
 
         if ($for === IncomeKind::InternationalTournamentWin && $payee->citizenship !== 'GE' && $prizeFund === null) {
             throw new InvalidArgumentException("Give the tournament's prize fund: a foreign citizen's win is exempt when it exceeds 3,000,000 GEL (82.1.ძ²).");
+        }
+
+        if ($profitMonth !== null && ($profitYear === null || $profitMonth < 1 || $profitMonth > 12)) {
+            throw new InvalidArgumentException('A profit month is 1 to 12, of a profit year given beside it.');
         }
 
         if ($prizeFund !== null && $prizeFund->isNegative()) {

@@ -144,6 +144,30 @@ test('a virtual asset trading platforms or its brokers dividend is exempt from 1
     }
 });
 
+test('a virtual asset platforms dividend out of profit before its status is withheld (309.148)', function () {
+    foreach ([Status::VirtualAssetPlatform, Status::VirtualAssetBroker] as $status) {
+        $vasp = new Party('vasp', PartyKind::Company, statuses: [$status], statusSince: [$status->name => new DateTimeImmutable('2027-05-10')]);
+        $pay = fn (?int $year, ?int $month = null) => $this->income(new Pay($vasp, $this->person, K::Dividend, Money::GEL(1000), new DateTimeImmutable('2027-09-01'), profitYear: $year, profitMonth: $month));
+
+        $before = $pay(2027, 4);
+        $this->assertTaxed($before, '130.1', '5%', Collection::WithheldAtSource, taxGel: 50);
+        expect($before->notes)->toContain('Out of the net profit of April 2027, before the status was granted: 23².2 does not reach it (309.148), so it is taxed by the general rules.');
+        $this->assertTaxed($pay(2026), '130.1', '5%', Collection::WithheldAtSource);
+
+        $this->assertExempt($pay(2027, 6), '23².2');
+        $this->assertExempt($pay(null), '23².2');
+
+        $unsettled = $pay(2027, 5);
+        expect($unsettled)->toBeInstanceOf(Unresolved::class)
+            ->and($unsettled->basis()->ref)->toBe('309.148');
+    }
+
+    // A non-resident partner: 134.1.ა sends it to 130.1 as well.
+    $vasp = new Party('vasp', PartyKind::Company, statuses: [Status::VirtualAssetPlatform], statusSince: ['VirtualAssetPlatform' => new DateTimeImmutable('2027-05-10')]);
+    $abroad = $this->income(new Pay($vasp, Party::foreignCompany('holdco', 'NL'), K::Dividend, Money::GEL(1000), new DateTimeImmutable('2027-09-01'), profitYear: 2027, profitMonth: 1));
+    $this->assertTaxed($abroad, '130.1', '5%', Collection::WithheldAtSource, taxGel: 50);
+});
+
 test('bank dividend from recent profits is exempt', function () {
     $event = new Pay(Party::company('bank', Status::CreditInstitution), $this->person, K::Dividend, Money::GEL(1000), $this->today, profitYear: 2024);
 

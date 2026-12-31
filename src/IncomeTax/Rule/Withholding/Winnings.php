@@ -21,7 +21,7 @@ use Mchekhashvili\TaxLegislation\Law\Citation;
 #[Article('154.1.ე, ე¹', 'Winnings')]
 final class Winnings implements Rule
 {
-    /** The day 8.57, 81.3⁴ and 82.1.ძ² are read from: Law №1904/5-VIმს-XIმპ's publication (see docs/law/README.md). */
+    /** The day 8.57, 81.3⁴ and 82.1.ძ² take effect: Law №1904/5-VIმს-XIმპ's publication, the law being in force on it (see docs/law/README.md). */
     public const string INTERNATIONAL_TOURNAMENTS_FROM = '2026-10-30';
 
     public function assess(Assessment $a): ?Outcome

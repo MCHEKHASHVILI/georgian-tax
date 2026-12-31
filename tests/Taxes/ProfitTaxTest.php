@@ -75,6 +75,52 @@ test('a virtual asset trading platform and its broker pay five percent from 1 Fe
     }
 });
 
+test('a virtual asset platforms dividend out of profit before its status is taxed at 98.1 (309.148)', function () {
+    foreach ([Status::VirtualAssetPlatform, Status::VirtualAssetBroker] as $status) {
+        $vasp = new Party('vasp', PartyKind::Company, statuses: [$status], statusSince: [$status->name => new DateTimeImmutable('2027-05-10')]);
+        $dividend = fn (?int $year, ?int $month = null) => $this->profit(new Pay($vasp, $this->owner, K::Dividend, Money::GEL(850), new DateTimeImmutable('2027-09-01'), profitYear: $year, profitMonth: $month));
+
+        // April 2027, a month before the status: the general rules, grossed up by 0.85.
+        $before = $dividend(2027, 4);
+        $this->assertTaxed($before, '309.148', '15%', base: 1000, tax: 150);
+        expect($before->notes)->toContain('The dividend is paid out of the net profit of April 2027, before the status was granted: 23².4 does not reach it (309.148), so it is taxed by the general rules (98.1).');
+        $this->assertTaxed($dividend(2026), '309.148', '15%', base: 1000, tax: 150);
+
+        // June 2027, after the status: 23².4.
+        $this->assertTaxed($dividend(2027, 6), '23².4', '5%', base: 850 / 0.95);
+        $this->assertTaxed($dividend(2028), '23².4', '5%', base: 850 / 0.95);
+
+        // May 2027 — the month the status was granted in, after its first day — and 2027 given as a year alone.
+        foreach ([$dividend(2027, 5), $dividend(2027)] as $unsettled) {
+            expect($unsettled)->toBeInstanceOf(Unresolved::class)
+                ->and($unsettled->basis()->ref)->toBe('309.148')
+                ->and($unsettled->reason)->toContain('the period the status was granted in');
+        }
+
+        // Without the profit's period, the dividend is taken to be of the regime's profit.
+        $this->assertTaxed($dividend(null), '23².4', '5%', base: 850 / 0.95);
+    }
+});
+
+test('a status granted on the first day of a month reaches that months profit (309.148)', function () {
+    $onFirst = new Party('vasp', PartyKind::Company, statuses: [Status::VirtualAssetPlatform], statusSince: ['VirtualAssetPlatform' => new DateTimeImmutable('2027-06-01')]);
+    $onNewYear = new Party('vasp', PartyKind::Company, statuses: [Status::VirtualAssetPlatform], statusSince: ['VirtualAssetPlatform' => new DateTimeImmutable('2028-01-01')]);
+    $pay = fn (Party $p, int $year, ?int $month = null) => $this->profit(new Pay($p, $this->owner, K::Dividend, Money::GEL(950), new DateTimeImmutable('2028-03-01'), profitYear: $year, profitMonth: $month));
+
+    $this->assertTaxed($pay($onFirst, 2027, 6), '23².4', '5%', base: 1000, tax: 50);
+    $this->assertTaxed($pay($onFirst, 2027, 5), '309.148', '15%', base: 950 / 0.85);
+    $this->assertTaxed($pay($onNewYear, 2028), '23².4', '5%', base: 1000, tax: 50);
+    $this->assertTaxed($pay($onNewYear, 2027), '309.148', '15%', base: 950 / 0.85);
+});
+
+test('a profit month needs a profit year and lies in 1 to 12', function () {
+    $vasp = Party::company('vasp', Status::VirtualAssetPlatform);
+
+    expect(fn () => new Pay($vasp, $this->owner, K::Dividend, Money::GEL(1), new DateTimeImmutable('2027-09-01'), profitMonth: 4))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Pay($vasp, $this->owner, K::Dividend, Money::GEL(1), new DateTimeImmutable('2027-09-01'), profitYear: 2027, profitMonth: 13))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Pay($vasp, $this->owner, K::Dividend, Money::GEL(1), new DateTimeImmutable('2027-09-01'), profitYear: 2027, profitMonth: 0))->toThrow(InvalidArgumentException::class);
+});
+
 test('a virtual asset platforms non-business cost and representation over the limit are taxed at 23².4 (97.1.ბ–დ)', function () {
     $vasp = Party::company('vasp', Status::VirtualAssetPlatform);
     $day = new DateTimeImmutable('2027-03-10');
