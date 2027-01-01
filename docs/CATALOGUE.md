@@ -566,7 +566,7 @@ Not modelled: counting which dividend the gambling profit funds (97.9²) — the
 | Electricity distributor in bankruptcy (`Status::ElectricityDistributor`) | As any other company — 99.1.ფ does not reach it | 309.57 |
 | High-mountain enterprise, 10 years from status | Exempt | 99.1.ღ |
 | Investment fund, permitted activity | Exempt | 23¹.8 |
-| International company | 5%, grossed up by 0.95 | 23.10 |
+| International company — its distributions and the 97.1.ბ–დ outflows (23.9), representation over the limit included (since 2027-01-01; it was taxed at 98.1) | 5%, grossed up by 0.95 | 23.10 |
 | Convertible virtual asset trading platform or its related broker (`Status::VirtualAssetPlatform`, `::VirtualAssetBroker`), from 1 February 2027 (Law №1975-VIმს-XIმპ) — the distribution of the profit of the activity 23² permits, and the 97.1.ბ–დ outflows (representation over the limit included); before then, as everyone else | 5%, grossed up by 0.95 | 23².4–5 |
 | The same company's dividend out of the net profit of a reporting period (a calendar month, 135.2; the year when only `profitYear` is given) before the status was granted (`Party::$statusSince`) — the general rules; the period the status was granted in, after its first day, Unresolved (the Code does not say how its profit is split); without the profit's period, 23².4 | 15%, grossed up by 0.85 | 309.148 |
 | Everyone else | 15%, grossed up by 0.85, by the 15th of next month | 98.1 |

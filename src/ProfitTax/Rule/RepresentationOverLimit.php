@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GeorgianTax\ProfitTax\Rule;
 
 use GeorgianTax\Domain\Event\ExpenseNature;
+use GeorgianTax\Domain\Party\Status;
 use Mchekhashvili\Money\Money;
 use Mchekhashvili\TaxLegislation\Engine\Outcome\Outcome;
 use Mchekhashvili\TaxLegislation\Law\Article;
@@ -14,7 +15,9 @@ use GeorgianTax\ProfitTax\OutflowKind;
 /**
  * Representation costs (Art. 8.33) are free up to 1% of last year's revenue — or of last year's
  * costs, if those exceeded revenue (98⁴.2). Only the part of this expense above the yearly limit
- * is taxed, at 98.1 — or at 23².4 for a virtual asset platform or its broker from 1 February 2027. In the founding year the limit is 1% of the year's own costs (98⁴.3), known only at
+ * is taxed, at 98.1 — or at 23².4 for a virtual asset platform or its broker from 1 February 2027, or at
+ * 23.10 (5%, grossed up by 0.95 under 23.11) for an international company, whose object is 97.1's (23.9),
+ * representation over the limit (97.1.დ) among it. In the founding year the limit is 1% of the year's own costs (98⁴.3), known only at
  * year end. The shares are rates (98⁴.2, 98⁴.3 in resources/law/rates.php or the database).
  *
  * The limit is 1% of the larger of last year's revenue and costs, so one of them is enough while
@@ -64,8 +67,14 @@ final class RepresentationOverLimit implements Rule
         $notes = ["Only the $excess above this year's limit of $limit ($share of $measure) is taxed."];
         $article = $o->virtualAssetRate();
 
-        return $article !== null
-            ? $o->taxed($this, $article, $excess, [...$notes, "At 23².4's rate: 97.1.დ is among the outflows 23².4 names.", Outflow::VIRTUAL_ASSET_NOTE])
-            : $o->taxed($this, '98.1', $excess, $notes);
+        if ($article !== null) {
+            return $o->taxed($this, $article, $excess, [...$notes, "At 23².4's rate: 97.1.დ is among the outflows 23².4 names.", Outflow::VIRTUAL_ASSET_NOTE]);
+        }
+
+        if ($o->company->is(Status::InternationalCompany)) {
+            return $o->taxed($this, '23.10', $excess, [...$notes, "At 23.10's rate: an international company's object is 97.1's (23.9), which names representation over the limit (97.1.დ)."]);
+        }
+
+        return $o->taxed($this, '98.1', $excess, $notes);
     }
 }

@@ -61,6 +61,19 @@ test('international company pays five percent', function () {
     $this->assertTaxed($this->profit($this->dividend($intl, $this->owner, 950)), '23.10', '5%', base: 1000, tax: 50);
 });
 
+test('an international companys non-business cost and representation over the limit are taxed at 23.10 (23.9, 97.1.ბ–დ)', function () {
+    $intl = Party::company('intl', Status::InternationalCompany);
+    $this->books->set($intl, 2025, revenue: Money::GEL(100_000), costs: Money::GEL(90_000)); // 98⁴.2: limit 1,000
+
+    $this->assertTaxed($this->profit(new Expense($intl, Money::GEL(95), $this->today, ExpenseNature::Undocumented)), '23.10', '5%', base: 100, tax: 5);
+    $this->assertNotTaxable($this->profit(new Expense($intl, Money::GEL(1000), $this->today, ExpenseNature::Representation)), '98⁴');
+
+    $over = $this->profit(new Expense($intl, Money::GEL(95), $this->today, ExpenseNature::Representation)); // 1,095 spent in all
+    $this->assertTaxed($over, '98⁴', '5%', base: 100, tax: 5);
+    expect($over->notes)->toContain("At 23.10's rate: an international company's object is 97.1's (23.9), which names representation over the limit (97.1.დ).")
+        ->and($over->notes)->toContain("Only the 95.00 GEL above this year's limit of 1000.00 GEL (1% of last year's revenue) is taxed.");
+});
+
 test('a virtual asset trading platform and its broker pay five percent from 1 February 2027 (23².4)', function () {
     foreach ([Status::VirtualAssetPlatform, Status::VirtualAssetBroker] as $status) {
         $vasp = Party::company('vasp', $status);
