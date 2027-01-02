@@ -476,9 +476,14 @@ test('81.3³, the part from foreign citizens, begins on 1 December 2024', functi
             ->and($before->reason)->toContain('2024-11-30');
     }
 
-    // An online totalizator's stakes are 7% from 1 June 2024 (309.16).
-    $this->assertTaxed($this->income(new CloseGamblingMonth($owner, 2024, 6, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000))), '309.16', '7%', Collection::MonthlyDeclaration, taxGel: 1_400);
-    expect($this->income(new CloseGamblingMonth($owner, 2024, 5, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000))))->toBeInstanceOf(Unresolved::class);
+    // An online totalizator's stakes are 7% (309.16, which names income tax too): as Law №2590-XIმს-Xმპ
+    // restated it from 1 June 2024, and as Law №97-Iს did from 1 January 2017; before, not recorded.
+    $tote = fn (int $year, int $month) => $this->income(new CloseGamblingMonth($owner, $year, $month, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000)));
+    $this->assertTaxed($tote(2024, 6), '309.16', '7%', Collection::MonthlyDeclaration, taxGel: 1_400);
+    $this->assertTaxed($tote(2024, 5), '309.16', '7%', Collection::MonthlyDeclaration, taxGel: 1_400);
+    $this->assertTaxed($tote(2017, 1), '309.16', '7%', Collection::MonthlyDeclaration, taxGel: 1_400);
+    expect($tote(2016, 12))->toBeInstanceOf(Unresolved::class)
+        ->and($tote(2016, 12)->reason)->toContain('2016-12-31');
 });
 
 test('an individuals month whose winnings exceed its stakes is not taxed', function () {

@@ -13,6 +13,12 @@
  * each law as the value's act, GeorgiaLegislationSeeder::ENACTED):
  *   - 81.3¹ (15%) from 1 January 2024, as restated by Law №3902-XIIIმს-Xმპ of 13.12.2023 (Art. 2),
  *     which also restated 97.9¹ and 98.1 and deleted 98.3 (the 98.1 history below is not dated);
+ *   - 309.16 (7% of the month's stakes) from 1 January 2017, as restated by Law №97-Iს of 16.12.2016
+ *     (Art. 2.1; consolidated publications 118, 133 and 201 read so; publication 108 gave 5% of the
+ *     activity's income, a text not recorded here);
+ *   - 98.3 (10%, games of chance in systemic-electronic form) from 1 January 2022, added with 97.9¹
+ *     by Law №1191-VIIრს-Xმპ of 22.12.2021 (Art. 2), and deleted from 1 January 2024 by Law
+ *     №3902-XIIIმს-Xმპ (the null: the rate repealed from that day);
  *   - 81.3¹ (15%) and 309.16 (7%) from 1 June 2024, as restated by Law №2590-XIმს-Xმპ of 09.02.2023
  *     (Art. 2; 81.3¹'s 15% as amended by Law №3903-XIIIმს-Xმპ of 13.12.2023 before it took effect);
  *   - 81.3³ and 98.5 (5%, the part from foreign citizens) from 1 December 2024, added by
@@ -62,9 +68,10 @@ return [
     // Profit tax — Art. 98, 23, 155
     '98.1'      => ['2017-01-01' => 15],   // distributed profit and other outflows
     '98.4'      => ['2023-01-01' => 20],   // banks and lenders, on annual profit
+    '98.3'      => ['2022-01-01' => 10, '2024-01-01' => null], // online games of chance, on stakes less winnings (added by Law №1191-VIIრს-Xმპ of 22.12.2021; deleted by Law №3902-XIIIმს-Xმპ)
     '98.5'      => ['2024-12-01' => 5],    // online gambling and totalizators: the part from foreign players (added by Law №4364-XIVმს-Xმპ of 27.06.2024)
     '98.6'      => ['2025-01-01' => 20],   // gaming halls and online gambling, on stakes less winnings (added by Law №134-Iმს-XIმპ of 13.12.2024; in 2024 98.1's 15%)
-    '309.16'    => ['2024-06-01' => 7],    // online totalizator: the month's stakes (restated by Law №2590-XIმს-Xმპ of 09.02.2023; the text before June 2024 is not at hand)
+    '309.16'    => ['2017-01-01' => 7, '2024-06-01' => 7], // online totalizator: the month's stakes (restated by Law №97-Iს of 16.12.2016, and by Law №2590-XIმს-Xმპ of 09.02.2023; 5% of the activity's income before 2017, not recorded)
     '23.10'     => ['2017-01-01' => 5],    // international company
     '98³.3.ა'   => ['2017-01-01' => 10],   // charity donations: free up to this share of last year's net profit
     '98⁴.2'     => ['2017-01-01' => 1],    // representation costs: free up to this share of last year's revenue

@@ -501,10 +501,8 @@ test('98.6 begins on 1 January 2025, and in 2024 a gaming halls month is taxed a
             ->and(implode(' ', $outcome->notes))->toContain('98.6 is not in force')->toContain('(97.9¹)');
     }
 
-    $before = $month(2023, 12);
-    expect($before)->toBeInstanceOf(Unresolved::class)
-        ->and($before->basis()->ref)->toBe('97.9¹')
-        ->and($before->reason)->toContain('Law №3902-XIIIმს-Xმპ')->toContain('98.3');
+    // Before it, 97.9¹ did not name a gaming hall (see the test of 2022–2023 below).
+    $this->assertNotTaxable($month(2023, 12), '97.1');
 
     // A losing month in 2024 has nothing to tax either.
     $this->assertNotTaxable($this->profit(new CloseGamblingMonth($hall, 2024, 3, G::GamingHall, Money::GEL(5_000), Money::GEL(6_000))), '97.9¹');
@@ -516,13 +514,65 @@ test('98.6 begins on 1 January 2025, and in 2024 a gaming halls month is taxed a
     $this->assertTaxed($this->profit(new CloseGamblingMonth(Party::company('tote'), 2024, 12, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000))), '309.16', '7%', base: 20_000, tax: 1_400);
 });
 
-test('309.16 begins on 1 June 2024 and 98.5 on 1 December 2024', function () {
+test('online gambling is taxed at 98.3 in 2022 and 2023, and before 2022 it has no monthly object', function () {
+    $casino = Party::company('casino', Status::GamblingOrganizer);
+    $month = fn (int $year, int $m, G $activity = G::OnlineGambling) => $this->profit(new CloseGamblingMonth($casino, $year, $m, $activity, Money::GEL(10_000), Money::GEL(6_000)));
+
+    // Law №1191-VIIრს-Xმპ of 22.12.2021, from 1 January 2022: 97.9¹, stakes less winnings, at 10% (98.3).
+    foreach ([[2023, 12], [2022, 1]] as [$year, $m]) {
+        $outcome = $month($year, $m);
+        $this->assertTaxed($outcome, '98.3', '10%', base: 4_000, tax: 400); // not grossed up (97.10)
+        expect($outcome->collection)->toBe(Collection::MonthlyDeclaration)
+            ->and($outcome->due->format('Y-m-d'))->toBe($m === 12 ? '2024-01-15' : '2022-02-15') // 135.4, 153
+            ->and(implode(' ', $outcome->notes))->toContain('(97.9¹)')->toContain('Law №1191-VIIრს-Xმპ');
+    }
+
+    // Before it: no 97.9¹; the profit taxed on distribution (97.1, 309.133).
+    $early = $month(2021, 12);
+    $this->assertNotTaxable($early, '97.1');
+    expect($early->reason)->toContain('Law №1191-VIIრს-Xმპ')->toContain('309.133');
+    $this->assertNotTaxable($month(2017, 1), '97.1');
+
+    // A gaming hall had no monthly object before Law №3902-XIIIმს-Xმპ; its distribution was exempt (99.1.ს).
+    foreach ([[2023, 6], [2022, 1], [2019, 3]] as [$year, $m]) {
+        $hall = $month($year, $m, G::GamingHall);
+        $this->assertNotTaxable($hall, '97.1');
+        expect($hall->reason)->toContain('99.1.ს')->toContain('Law №3902-XIIIმს-Xმპ');
+    }
+
+    // Before 98.1's first day here, the earlier profit tax is not recorded.
+    foreach ([G::OnlineGambling, G::GamingHall] as $activity) {
+        $old = $month(2016, 12, $activity);
+        expect($old)->toBeInstanceOf(Unresolved::class)
+            ->and($old->basis()->ref)->toBe('97.9¹')
+            ->and($old->reason)->toContain('2016-12-31');
+    }
+
+    // The foreign players' part still has no rate of its own before 98.5 (a caller should not split it).
+    expect($this->profit(new CloseGamblingMonth($casino, 2023, 5, G::OnlineGambling, Money::GEL(10_000), Money::GEL(6_000), foreignPlayers: true))->basis()->ref)->toBe('98.5');
+});
+
+test('98.3 is deleted from 1 January 2024', function () {
+    $rates = app(\Mchekhashvili\TaxLegislation\Rates\CountryTables::class)->rates('GE');
+
+    expect($rates->rate('98.3', new DateTimeImmutable('2023-12-31'))->percent)->toBe(10.0)
+        ->and(fn () => $rates->rate('98.3', new DateTimeImmutable('2024-01-01')))->toThrow(OutOfBoundsException::class)
+        ->and(fn () => $rates->rate('98.3', new DateTimeImmutable('2021-12-31')))->toThrow(OutOfBoundsException::class);
+});
+
+test('309.16 is seven percent of the stakes from 1 January 2017, and 98.5 begins on 1 December 2024', function () {
     $tote = Party::company('tote');
-    $month = fn (int $m, bool $foreign) => $this->profit(new CloseGamblingMonth($tote, 2024, $m, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000), foreignPlayers: $foreign));
+    $month = fn (int $m, bool $foreign, int $year = 2024) => $this->profit(new CloseGamblingMonth($tote, $year, $m, G::OnlineTotalizator, Money::GEL(20_000), Money::GEL(18_000), foreignPlayers: $foreign));
 
     $this->assertTaxed($month(6, false), '309.16', '7%', base: 20_000, tax: 1_400); // as restated by Law №2590-XIმს-Xმპ, from 1 June 2024
-    expect($month(5, false))->toBeInstanceOf(Unresolved::class)
-        ->and($month(5, false)->reason)->toContain('2024-05-31');
+    $this->assertTaxed($month(5, false), '309.16', '7%', base: 20_000, tax: 1_400); // as restated by Law №97-Iს, from 1 January 2017
+    $this->assertTaxed($month(1, false, 2017), '309.16', '7%', base: 20_000, tax: 1_400);
+    expect($month(1, false, 2017)->due->format('Y-m-d'))->toBe('2017-02-15');
+
+    $before = $month(12, false, 2016); // 5% of the activity's income then, a text not recorded here
+    expect($before)->toBeInstanceOf(Unresolved::class)
+        ->and($before->basis()->ref)->toBe('309.16')
+        ->and($before->reason)->toContain('2016-12-31');
 
     $this->assertTaxed($month(12, true), '98.5', '5%', base: 2_000, tax: 100); // added by Law №4364-XIVმს-Xმპ, from 1 December 2024
     expect($month(11, true))->toBeInstanceOf(Unresolved::class)

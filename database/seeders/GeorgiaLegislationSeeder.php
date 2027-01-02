@@ -33,7 +33,10 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  *   legal acts   the Tax Code of 17 September 2010 (№3591-IIს, in force 1 January 2011, Art. 310.1),
  *                the 2004 Tax Code it repealed (Art. 310.2.ა), Law №6942 of 15 July 2020,
  *                the latest amendment of Art. 6, and the laws that set the gambling rates:
- *                №3902-XIIIმს-Xმპ of 13 December 2023 (81.3¹, 97.9¹, 98.1 from 1 January 2024);
+ *                №97-Iს of 16 December 2016 (309.16 from 1 January 2017);
+ *                №1191-VIIრს-Xმპ of 22 December 2021 (97.9¹, 98.3 from 1 January 2022);
+ *                №3902-XIIIმს-Xმპ of 13 December 2023 (81.3¹, 97.9¹, 98.1 from 1 January 2024;
+ *                98.3 deleted);
  *                №2590-XIმს-Xმპ of 9 February 2023 (81.3¹, 309.16 from 1 June 2024) with
  *                №3903-XIIIმს-Xმპ of 13 December 2023, which amended it before it took effect;
  *                №4364-XIVმს-Xმპ of 27 June 2024 (81.3³, 98.5 from 1 December 2024); and
@@ -61,6 +64,7 @@ use Mchekhashvili\TaxLegislation\Revisions\Editor;
  * exceptions are the values in ENACTED (and THRESHOLDS_ENACTED), whose start is known: each begins on the day the law that
  * set it took effect, and names that law as its act — and the table rows excise.php and
  * excise_rules.php give a history ('from'), each value from its date under the law TABLES_ENACTED names
+ * (a null in rates.php repeals the rate from that date, under the law ENACTED names)
  * (a null in the history repeals the row from that date, under that law).
  * Its changes are logged as revisions by "seeder:…", with the consolidation as source.
  *
@@ -85,7 +89,14 @@ final class GeorgiaLegislationSeeder extends Seeder
             '2024-06-01' => '2590-XIმს-Xმპ',   // restated, 15%
             '2025-01-01' => '134-Iმს-XIმპ',  // replaced, 20%
         ],
-        '309.16' => ['2024-06-01' => '2590-XIმს-Xმპ'], // restated, 7% (the earlier text is not at hand)
+        '309.16' => [
+            '2017-01-01' => '97-Iს',           // restated, 7% of the month's stakes (5% of the income before, not recorded)
+            '2024-06-01' => '2590-XIმს-Xმპ',   // restated, 7%
+        ],
+        '98.3' => [
+            '2022-01-01' => '1191-VIIრს-Xმპ',  // added with 97.9¹: online games of chance, 10%
+            '2024-01-01' => '3902-XIIIმს-Xმპ', // deleted (null in rates.php: repealed under this law)
+        ],
         '81.3³' => ['2024-12-01' => '4364-XIVმს-Xმპ'],  // added
         '98.5' => ['2024-12-01' => '4364-XIVმს-Xმპ'],   // added
         '98.6' => ['2025-01-01' => '134-Iმს-XIმპ'],     // added after 98.5
@@ -227,11 +238,25 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'In force on publication (Art. 2). Amended Art. 1 of Law №2590-XIმს-Xმპ before it took effect, giving 81.3¹ its 15%.',
         ]);
 
+        $law97 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '97-Iს', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2016-12-16', 'published_on' => '2016-12-23', 'effective_on' => '2017-01-01',
+            'url' => 'https://matsne.gov.ge/ka/document/view/3494417', 'amends_id' => $code->id,
+            'notes' => 'In force from 1 January 2017 but for Art. 1.2–3 (Art. 2.1). Art. 1.13.ა restated 309.16: an online (systemic-electronic) totalizator\'s income or profit tax object is the sum of the stakes received in each reporting month, at 7%, declared and paid by the 15th of the next month (consolidated publication 108 had given 5% of the activity\'s income).',
+        ]);
+
+        $law1191 = LegalAct::query()->create([
+            'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '1191-VIIრს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
+            'issuer' => 'Parliament of Georgia', 'adopted_on' => '2021-12-22', 'published_on' => '2021-12-28', 'effective_on' => '2022-01-01',
+            'url' => 'https://matsne.gov.ge/ka/document/view/5316817', 'amends_id' => $code->id,
+            'notes' => 'In force from 1 January 2022 (Art. 2). Added 97.9¹ (games of chance in systemic-electronic form: stakes less winnings paid), 97.9² (a dividend deemed paid out of that profit first), 98.3 (that profit at 10%), 135.4 (the calendar month), the monthly declarations of 153, 154.1.ე¹ (the organizer a tax agent on payouts from a player\'s gaming account) and the transitional 309.133 (a dividend out of such net profit of a period before 2022 is a distribution of profit, taxed under 97.10); restated 98.1 (15%, but for 98.2–3); amended 80 and 81 too. The Code\'s amendment list gives it as entry 180.',
+        ]);
+
         $law3902 = LegalAct::query()->create([
             'country_id' => $georgia->id, 'kind' => ActKind::Law, 'number' => '3902-XIIIმს-Xმპ', 'title' => 'On Amendments to the Tax Code of Georgia',
             'issuer' => 'Parliament of Georgia', 'adopted_on' => '2023-12-13', 'published_on' => '2023-12-25', 'effective_on' => '2024-01-01',
             'url' => 'https://matsne.gov.ge/ka/document/view/5997227', 'amends_id' => $code->id,
-            'notes' => 'In force from 1 January 2024 (Art. 2). Restated 80.7–8, 81.3¹ (15%), 81.3², 82.1.ძ, 97.9¹ (a gaming hall\'s or online gambling\'s stakes less winnings), 98.1 (15%, but for 98.2 and 98.4), 135.4 (the calendar month) and 154.1.ე; deleted 98.3 (online games of chance, 10%).',
+            'notes' => 'In force from 1 January 2024 (Art. 2). Restated 80.7–8, 81.3¹ (15%), 81.3², 82.1.ძ, 97.9¹ (a gaming hall\'s or online gambling\'s stakes less winnings), 98.1 (15%, but for 98.2 and 98.4), 135.4 (the calendar month) and 154.1.ე; deleted 98.3 (online games of chance, 10%, Law №1191-VIIრს-Xმპ).',
         ]);
 
         $law4364 = LegalAct::query()->create([
@@ -255,7 +280,7 @@ final class GeorgiaLegislationSeeder extends Seeder
             'notes' => 'Part of the package on international gambling tournaments (with Law №1904/1-VIმს-XIმპ, amending the Law on Organizing Lotteries, Gambling and Other Prize Games). Added 8.57 (an international gambling tournament, as that law defines it), 81.3⁴ (an individual\'s income from one, 20%) and 82.1.ძ² (a foreign citizen\'s such income exempt when the prize fund exceeds 3,000,000 GEL), and named the international gambling tournament in 154.1.ე (a casino\'s, as tax agent). In force on publication (its own text, read 2026-12-31 through the web tools; the consolidated publication of 10/12/2026 marks no later start).',
         ]);
 
-        return [$code, ['1904/5-VIმს-XIმპ' => $law1904, '1975-VIმს-XIმპ' => $law1975, '3902-XIIIმს-Xმპ' => $law3902, '2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203, '2768-XIმს-Xმპ' => $law2768, '4022-XIIIმს-Xმპ' => $law4022]];
+        return [$code, ['1904/5-VIმს-XIმპ' => $law1904, '1975-VIმს-XIმპ' => $law1975, '97-Iს' => $law97, '1191-VIIრს-Xმპ' => $law1191, '3902-XIIIმს-Xმპ' => $law3902, '2590-XIმს-Xმპ' => $law2590, '4364-XIVმს-Xმპ' => $law4364, '134-Iმს-XIმპ' => $law134, '1114-IVმს-XIმპ' => $law1114, '4203-XIVმს-Xმპ' => $law4203, '2768-XIმს-Xმპ' => $law2768, '4022-XIIIმს-Xმპ' => $law4022]];
     }
 
     /** @return array<string, TaxType> by code */
@@ -298,6 +323,12 @@ final class GeorgiaLegislationSeeder extends Seeder
             foreach ($history as $from => $percent) {
                 $values = ['percent' => $percent];
                 $by = $laws[self::ENACTED[(string) $article][$from] ?? ''] ?? null;
+
+                if ($percent === null) { // the law deleted the rate from that day
+                    TaxRate::inForceFor($tax, (string) $article, $from)?->repeal($from, $by ?? $code);
+
+                    continue;
+                }
 
                 $first
                     ? TaxRate::query()->create([...$values, 'tax_type_id' => $tax->id, 'key' => (string) $article, 'article' => (string) $article,

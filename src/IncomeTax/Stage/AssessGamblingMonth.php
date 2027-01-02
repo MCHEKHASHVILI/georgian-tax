@@ -27,9 +27,11 @@ use OutOfBoundsException;
  *   - its part from foreign citizens on stakes less winnings paid to them, at 5% (80.7¹, 81.3³).
  *
  * The rates have a history (rates.php): 81.3¹ from 1 January 2024 (15%, Law №3902-XIIIმს-Xმპ; 15%
- * again as Law №2590-XIმს-Xმპ restated it from 1 June 2024; 20% from 1 January 2025), 309.16 as it
- * reads from 1 June 2024, 81.3³ from 1 December 2024, when the part from foreign citizens began.
- * A month before a rate's first day is Unresolved.
+ * again as Law №2590-XIმს-Xმპ restated it from 1 June 2024; 20% from 1 January 2025), 309.16's 7% of
+ * the stakes from 1 January 2017 (Law №97-Iს; restated by №2590 from 1 June 2024), 81.3³ from
+ * 1 December 2024, when the part from foreign citizens began. A month before a rate's first day is
+ * Unresolved: an individual's gaming hall or online gambling before 2024 too (80.7 and 81.3¹ as
+ * they read then are not recorded here; Law №1191-VIIრს-Xმპ amended 80 and 81 from 2022).
  *
  * The reporting period is the calendar month (135.3–4), declared by the 15th of the next (153.11 for
  * 80.7 and 80.7¹, whose objects stay out of the annual declaration, 153.1.ა; 309.16 for the
